@@ -84,5 +84,6 @@ const VALORES_NUEVOS = {
   logros: {},
   usoSimulador: false,
   juegos: {},
+  medallas: {},
   jugo: false,
 };

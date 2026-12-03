@@ -409,3 +409,12 @@ body[data-tema="noche"] {
 .pantalla-juego .memoria-barra { max-width: calc((100dvh - 210px) / 1.42); min-width: min(100%, 300px); }
 .pantalla-juego .memoria { width: min(100%, calc((100dvh - 210px) / 1.42)); max-width: none; }
 @media (max-width: 600px) { .pantalla-juego .ayuda-juego { display: none; } .juego-barra .volver { padding: 8px 12px; font-size: 13px; } }
+
+/* Metas, medallas y relojes */
+.juego-meta { font-size: 13px; font-weight: 900; color: var(--rosa-fuerte); }
+.juego-record { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.medalla { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 900; color: var(--vino); vertical-align: middle; }
+.memoria-barra { gap: 10px; }
+.reloj-memoria { padding: 0 12px; border-radius: 999px; background: var(--amarillo); color: var(--vino); }
+.reloj-memoria.urgente { background: var(--rosa); color: #fff; }
+.memoria-fin p + p { margin-top: -4px; font-size: 15px; }

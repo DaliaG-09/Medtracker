@@ -3,11 +3,33 @@
 // Usa estado, guardar, esc, dibujo, premiar y aviso de los otros archivos.
 
 const JUEGOS = [
-  { id: "atrapa", nombre: "Atrapa las notas", desc: "Mueve la cereza y atrapa los 16 a 20. Esquiva los 10.", motivo: "cereza", a: "#EC3E8C", b: "#5E0B2B", unidad: "puntos" },
-  { id: "salta", nombre: "Cereza saltarina", desc: "Toca para volar entre las pilas de libros.", motivo: "mariposa", a: "#F472B6", b: "#FF9F1C", unidad: "libros" },
-  { id: "corre", nombre: "Cereza corredora", desc: "Salta los libros y cafecitos del camino.", motivo: "sol", a: "#FF9F1C", b: "#FFC857", unidad: "metros" },
-  { id: "memoria", nombre: "Memoria de stickers", desc: "Encuentra los pares con la menor cantidad de jugadas.", motivo: "carta", a: "#EC3E8C", b: "#F7931E", unidad: "jugadas", menorEsMejor: true },
+  { id: "atrapa", nombre: "Atrapa las notas", desc: "Tienes 60 segundos: atrapa los 16 a 20 y esquiva los 10.", meta: "60 segundos · oro con 1200 puntos", motivo: "cereza", a: "#EC3E8C", b: "#5E0B2B", unidad: "puntos", medallas: [400, 800, 1200] },
+  { id: "salta", nombre: "Cereza saltarina", desc: "Toca para volar entre las pilas de libros. Ganas al pasar 20.", meta: "Ganas al pasar 20 libros", motivo: "mariposa", a: "#F472B6", b: "#FF9F1C", unidad: "libros", medallas: [5, 10, 20], gana: 20 },
+  { id: "corre", nombre: "Cereza corredora", desc: "Salta los libros y cafecitos. Ganas al llegar a clase: 1000 metros.", meta: "Ganas al llegar a 1000 metros", motivo: "sol", a: "#FF9F1C", b: "#FFC857", unidad: "metros", medallas: [300, 600, 1000], gana: 1000 },
+  { id: "memoria", nombre: "Memoria de stickers", desc: "Tienes 90 segundos para encontrar los 8 pares. Menos jugadas, mejor medalla.", meta: "90 segundos · oro con 12 jugadas o menos", motivo: "carta", a: "#EC3E8C", b: "#F7931E", unidad: "jugadas", menorEsMejor: true, medallas: [20, 16, 12] },
 ];
+
+const NOMBRE_MEDALLA = { bronce: "Bronce", plata: "Plata", oro: "Oro" };
+const COLOR_MEDALLA = { bronce: "#C2703D", plata: "#A9B4C2", oro: "#FFC857" };
+
+function medallaDe(id, valor) {
+  const j = JUEGOS.find((x) => x.id === id);
+  if (valor == null || !j.medallas) return null;
+  const [b, p, o] = j.medallas;
+  const ok = (umbral) => (j.menorEsMejor ? valor <= umbral : valor >= umbral);
+  return ok(o) ? "oro" : ok(p) ? "plata" : ok(b) ? "bronce" : null;
+}
+
+function guardarMedalla(id, medalla) {
+  if (!medalla) return;
+  const orden = ["bronce", "plata", "oro"];
+  estado.medallas = estado.medallas || {};
+  if (orden.indexOf(medalla) > orden.indexOf(estado.medallas[id] ?? "")) { estado.medallas[id] = medalla; guardar(); premiar(); }
+}
+
+function medallaHTML(m) {
+  return m ? `<span class="medalla medalla-${m}"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="${COLOR_MEDALLA[m]}" stroke="#5E0B2B" stroke-width="1.5"></circle></svg>${NOMBRE_MEDALLA[m]}</span>` : "";
+}
 
 let juegoActivo = null; // { parar() }
 
@@ -57,7 +79,8 @@ function vistaJugar(id) {
           <span class="juego-dibujo">${dibujo(j.motivo, j.a, j.b, 70)}</span>
           <span class="juego-nombre">${esc(j.nombre)}</span>
           <span class="juego-desc">${esc(j.desc)}</span>
-          <span class="juego-record">${rec == null ? "Sin récord todavía" : `Récord: ${rec} ${j.unidad}`}</span>
+          <span class="juego-meta">${esc(j.meta)}</span>
+          <span class="juego-record">${rec == null ? "Sin récord todavía" : `Récord: ${rec} ${j.unidad}`}${medallaHTML(estado.medallas?.[j.id])}</span>
         </a>`;
       }).join("")}
     </div>`;
@@ -113,14 +136,20 @@ function textoCentrado(g, texto, x, y, tam, color, fuente = "Shrikhand, Georgia,
   g.font = `${tam}px ${fuente}`; g.textAlign = "center"; g.fillStyle = color; g.fillText(texto, x, y);
 }
 
-function cartelLienzo(g, W, H, titulo, lineas) {
-  g.fillStyle = "rgba(61, 10, 30, 0.35)"; g.fillRect(0, 0, W, H);
+function cartelLienzo(g, W, H, titulo, lineas, medalla = null, suave = false) {
+  g.fillStyle = suave ? "rgba(61, 10, 30, 0.18)" : "rgba(61, 10, 30, 0.35)"; g.fillRect(0, 0, W, H);
   const m = W < 300 ? 16 : 30, cw = W - m * 2, ch = 120 + lineas.length * 28, cx = m, cy = H / 2 - ch / 2;
   redondo(g, cx, cy + 6, cw, ch, 26); g.fillStyle = "#C2410C"; g.fill();
   redondo(g, cx, cy, cw, ch, 26); g.fillStyle = "#FFF6F0"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#EC3E8C"; g.stroke();
   textoCentrado(g, titulo, W / 2, cy + 52, Math.min(30, W / 9), "#EC3E8C");
   g.font = `900 ${W < 300 ? 15 : 17}px Nunito, sans-serif`; g.textAlign = "center"; g.fillStyle = "#5E0B2B";
   lineas.forEach((l, i) => g.fillText(l, W / 2, cy + 92 + i * 28));
+  if (medalla) {
+    const mx = cx + cw - 26, my = cy + 6;
+    g.fillStyle = "#EC3E8C"; g.beginPath(); g.moveTo(mx - 12, my - 30); g.lineTo(mx - 2, my); g.lineTo(mx + 2, my); g.lineTo(mx + 12, my - 30); g.closePath(); g.fill();
+    g.fillStyle = COLOR_MEDALLA[medalla]; g.strokeStyle = "#5E0B2B"; g.lineWidth = 3; g.beginPath(); g.arc(mx, my + 16, 20, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "#5E0B2B"; g.beginPath(); g.moveTo(mx, my + 6); g.lineTo(mx + 3, my + 13); g.lineTo(mx + 10, my + 14); g.lineTo(mx + 5, my + 19); g.lineTo(mx + 6, my + 26); g.lineTo(mx, my + 22); g.lineTo(mx - 6, my + 26); g.lineTo(mx - 5, my + 19); g.lineTo(mx - 10, my + 14); g.lineTo(mx - 3, my + 13); g.closePath(); g.fill();
+  }
 }
 
 /* ================= Juegos de lienzo ================= */
@@ -150,9 +179,15 @@ function juegoLienzo(zona, id) {
   const juego = { atrapa: atrapaLasNotas, salta: cerezaSaltarina, corre: cerezaCorredora }[id]();
   let fase = "inicio", cuadro = 0, ultimo = performance.now(), pid = 0, nuevoRecord = false;
 
+  let medalla = null, gano = false, motivo = "";
   function terminar() {
     fase = "fin";
+    motivo = juego.motivo();
+    gano = motivo === "gano";
+    medalla = medallaDe(id, juego.puntaje());
+    guardarMedalla(id, medalla);
     nuevoRecord = guardarRecord(id, juego.puntaje());
+    if (gano && !nuevoRecord) celebrar();
     const rec = recordDe(id);
     const el = document.getElementById("record-juego");
     if (el && rec != null) el.textContent = `${rec} ${JUEGOS.find((x) => x.id === id).unidad}`;
@@ -161,10 +196,13 @@ function juegoLienzo(zona, id) {
 
   function bucle(ahora) {
     const dt = Math.min(2.5, (ahora - ultimo) / 16.67); ultimo = ahora; cuadro++;
-    if (fase === "jugando") { juego.actualizar(dt, W, H); if (juego.perdio()) terminar(); }
+    if (fase === "jugando") { juego.actualizar(dt, W, H); if (juego.motivo()) terminar(); }
     juego.dibujar(g, W, H, cuadro);
-    if (fase === "inicio") cartelLienzo(g, W, H, "¿Lista?", ["Toca para empezar"]);
-    if (fase === "fin") cartelLienzo(g, W, H, nuevoRecord ? "¡Nuevo récord!" : "¡Bien jugado!", [`${juego.puntaje()} ${JUEGOS.find((x) => x.id === id).unidad}`, "Toca para jugar otra vez"]);
+    if (fase === "inicio") cartelLienzo(g, W, H, "¿Lista?", [JUEGOS.find((x) => x.id === id).meta, "Toca para empezar"], null, true);
+    if (fase === "fin") {
+      const titulo = gano ? "¡Ganaste!" : motivo === "tiempo" ? "¡Tiempo!" : nuevoRecord ? "¡Nuevo récord!" : "¡Ups!";
+      cartelLienzo(g, W, H, titulo, [`${juego.puntaje()} ${JUEGOS.find((x) => x.id === id).unidad}${nuevoRecord ? " · ¡récord!" : ""}`, medalla ? `Medalla de ${NOMBRE_MEDALLA[medalla].toLowerCase()}` : "Sin medalla esta vez", "Toca para jugar otra vez"], medalla);
+    }
     pid = requestAnimationFrame(bucle);
   }
 
@@ -203,11 +241,13 @@ function juegoLienzo(zona, id) {
 
 /* ---------- Atrapa las notas ---------- */
 function atrapaLasNotas() {
+  const DURACION = 60;
   let x, objetivoX, cosas, puntos, vidas, tiempo, flechas;
+  const restante = () => Math.max(0, DURACION - tiempo / 60);
   return {
     reiniciar(W, H) { x = W / 2; objetivoX = x; cosas = []; puntos = 0; vidas = 3; tiempo = 0; flechas = 0; },
     puntaje: () => puntos,
-    perdio: () => vidas <= 0,
+    motivo: () => (vidas <= 0 ? "vidas" : restante() <= 0 ? "tiempo" : ""),
     entrada(tipo, v) {
       if (tipo === "mover" || tipo === "tocar") objetivoX = v;
       if (tipo === "tecla") flechas = v === "ArrowLeft" ? -1 : v === "ArrowRight" ? 1 : flechas;
@@ -215,7 +255,7 @@ function atrapaLasNotas() {
     },
     actualizar(dt, W, H) {
       tiempo += dt;
-      const vel = 2.2 + Math.min(4, tiempo / 900);
+      const vel = 2.4 + Math.min(4, tiempo / 600);
       if (flechas) objetivoX = x + flechas * 40;
       objetivoX = Math.max(30, Math.min(W - 30, objetivoX));
       x = Math.max(30, Math.min(W - 30, x));
@@ -250,6 +290,7 @@ function atrapaLasNotas() {
       }
       cerezaLienzo(g, x, H - 70, 1.25, vidas <= 1 ? "triste" : "feliz");
       barraJuego(g, W, `${puntos} puntos`, vidas);
+      relojJuego(g, W, restante(), DURACION);
     },
   };
 }
@@ -261,7 +302,7 @@ function cerezaSaltarina() {
   return {
     reiniciar(W, H) { y = H / 2; vy = 0; pilas = []; puntos = 0; choco = false; recorrido = 0; },
     puntaje: () => puntos,
-    perdio: () => choco,
+    motivo: () => (puntos >= 20 ? "gano" : choco ? "choco" : ""),
     entrada(tipo, v) { if (tipo === "tocar" || (tipo === "tecla" && (v === " " || v === "ArrowUp" || v === "Spacebar"))) vy = -7.2; },
     actualizar(dt, W, H) {
       vy += 0.42 * dt; y += vy * dt; recorrido += dt;
@@ -280,7 +321,8 @@ function cerezaSaltarina() {
       fondoAtardecer(g, W, H, k * 2);
       for (const p of pilas) { pilaLibros(g, p.x, 0, ANCHO, p.hueco, true); pilaLibros(g, p.x, p.hueco + HUECO, ANCHO, H - p.hueco - HUECO, false); }
       g.save(); g.translate(X, y); g.rotate(Math.max(-0.5, Math.min(0.6, vy / 12))); cerezaLienzo(g, 0, 6, 1, choco ? "triste" : "feliz"); g.restore();
-      barraJuego(g, W, `${puntos} libros`);
+      barraJuego(g, W, `${puntos} de 20 libros`);
+      progresoJuego(g, W, puntos / 20);
     },
   };
 }
@@ -305,7 +347,7 @@ function cerezaCorredora() {
   return {
     reiniciar(W, H) { y = H - 120; vy = 0; obst = []; metros = 0; choco = false; enSuelo = true; t = 0; },
     puntaje: () => Math.floor(metros),
-    perdio: () => choco,
+    motivo: () => (metros >= 1000 ? "gano" : choco ? "choco" : ""),
     entrada(tipo, v) {
       if ((tipo === "tocar" || (tipo === "tecla" && (v === " " || v === "ArrowUp" || v === "Spacebar"))) && enSuelo) { vy = -10.5; enSuelo = false; }
     },
@@ -343,13 +385,30 @@ function cerezaCorredora() {
       }
       const rebote = enSuelo ? Math.abs(Math.sin(k / 5)) * 3 : 0;
       cerezaLienzo(g, X, y - rebote, 1.05, choco ? "triste" : "feliz");
-      barraJuego(g, W, `${Math.floor(metros)} metros`);
+      barraJuego(g, W, `${Math.floor(metros)} de 1000 m`);
+      progresoJuego(g, W, metros / 1000);
     },
   };
 }
 
+function relojJuego(g, W, seg, total) {
+  const ancho = Math.min(240, W - 40), x = (W - ancho) / 2, y = 60;
+  redondo(g, x, y, ancho, 12, 6); g.fillStyle = "rgba(94, 11, 43, 0.25)"; g.fill();
+  redondo(g, x, y, Math.max(12, ancho * (seg / total)), 12, 6); g.fillStyle = seg <= 10 ? "#EC3E8C" : "#FFC857"; g.fill();
+  const txt = `0:${String(Math.ceil(seg)).padStart(2, "0")}`;
+  g.font = "900 16px Nunito, sans-serif"; g.textAlign = "center";
+  g.fillStyle = seg <= 10 ? "#C21A66" : "#5E0B2B"; g.fillText(Math.ceil(seg) >= 60 ? "1:00" : txt, W / 2, y + 32);
+}
+
+function progresoJuego(g, W, k) {
+  const ancho = Math.min(240, W - 40), x = (W - ancho) / 2, y = 60;
+  redondo(g, x, y, ancho, 12, 6); g.fillStyle = "rgba(94, 11, 43, 0.25)"; g.fill();
+  redondo(g, x, y, Math.max(12, ancho * Math.min(1, k)), 12, 6); g.fillStyle = "#EC3E8C"; g.fill();
+}
+
 function barraJuego(g, W, texto, vidas) {
-  redondo(g, 12, 12, 170, 38, 19); g.fillStyle = "#5E0B2B"; g.fill();
+  g.font = "900 17px Nunito, sans-serif";
+  redondo(g, 12, 12, Math.max(150, g.measureText(texto).width + 34), 38, 19); g.fillStyle = "#5E0B2B"; g.fill();
   g.font = "900 17px Nunito, sans-serif"; g.textAlign = "left"; g.fillStyle = "#FFC857"; g.fillText(texto, 28, 37);
   if (vidas != null) {
     for (let i = 0; i < vidas; i++) {
@@ -366,28 +425,41 @@ function memoria(zona) {
     ["cereza", "#EC3E8C", "#5E0B2B"], ["flor", "#FF7A3D", "#FFC857"], ["mariposa", "#F472B6", "#FF9F1C"], ["disco", "#EC3E8C", "#FBCFE8"],
     ["corazon", "#EC3E8C", "#FBCFE8"], ["estrella", "#FFC857", "#F7931E"], ["fresa", "#EC3E8C", "#22A06B"], ["sol", "#FF9F1C", "#FFC857"],
   ];
-  let cartas, abiertas, jugadas, encontradas, bloqueado;
+  const DURACION = 90;
+  let cartas, abiertas, jugadas, encontradas, bloqueado, inicio, reloj, seAcabo;
+
+  function segundosRestantes() { return inicio ? Math.max(0, DURACION - (Date.now() - inicio) / 1000) : DURACION; }
+  function textoReloj() { const s = Math.ceil(segundosRestantes()); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+  function tic() {
+    const el = zona.querySelector("[data-reloj]");
+    if (el) { el.textContent = textoReloj(); el.classList.toggle("urgente", segundosRestantes() <= 10); }
+    if (segundosRestantes() <= 0 && !seAcabo && encontradas < pares.length) { seAcabo = true; clearInterval(reloj); estado.jugo = true; guardar(); premiar(); pintar(); }
+  }
 
   function barajar() {
     cartas = [...pares, ...pares].map((p, i) => ({ id: i, motivo: p[0], a: p[1], b: p[2], vista: false, lista: false }));
     for (let i = cartas.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cartas[i], cartas[j]] = [cartas[j], cartas[i]]; }
-    abiertas = []; jugadas = 0; encontradas = 0; bloqueado = false;
+    abiertas = []; jugadas = 0; encontradas = 0; bloqueado = false; inicio = null; seAcabo = false;
+    clearInterval(reloj);
     pintar();
   }
 
   function pintar() {
-    zona.innerHTML = `<div class="memoria-barra"><span>${jugadas} jugadas</span><span>${encontradas} de ${pares.length} pares</span></div>
+    const medalla = encontradas === pares.length ? medallaDe("memoria", jugadas) : null;
+    zona.innerHTML = `<div class="memoria-barra"><span>${jugadas} jugadas</span><span class="reloj-memoria" data-reloj>${textoReloj()}</span><span>${encontradas} de ${pares.length}</span></div>
       <div class="memoria">${cartas.map((c, i) => `<button class="carta-memoria ${c.vista || c.lista ? "volteada" : ""} ${c.lista ? "lista" : ""}" data-carta="${i}" aria-label="${c.vista || c.lista ? c.motivo : "Carta boca abajo"}" ${c.lista ? "disabled" : ""}>
         <span class="carta-cara carta-dorso"></span>
         <span class="carta-cara carta-frente">${dibujo(c.motivo, c.a, c.b, 52)}</span>
       </button>`).join("")}</div>
-      ${encontradas === pares.length ? `<div class="memoria-fin"><p>¡Lo lograste en ${jugadas} jugadas!</p><button class="boton" data-memoria="otra">Jugar otra vez</button></div>` : ""}`;
+      ${encontradas === pares.length ? `<div class="memoria-fin"><p>¡Ganaste en ${jugadas} jugadas!</p><p>${medalla ? `Tu medalla: ${medallaHTML(medalla)}` : "Sin medalla esta vez: prueba con menos de 20 jugadas"}</p><button class="boton" data-memoria="otra">Jugar otra vez</button></div>` : ""}
+      ${seAcabo ? `<div class="memoria-fin"><p>¡Se acabó el tiempo! Encontraste ${encontradas} de ${pares.length} pares.</p><button class="boton" data-memoria="otra">Intentar otra vez</button></div>` : ""}`;
   }
 
   function alClic(ev) {
     if (ev.target.closest("[data-memoria]")) { barajar(); return; }
     const b = ev.target.closest("[data-carta]");
-    if (!b || bloqueado) return;
+    if (!b || bloqueado || seAcabo) return;
+    if (!inicio) { inicio = Date.now(); reloj = setInterval(tic, 250); }
     const c = cartas[Number(b.dataset.carta)];
     if (c.vista || c.lista) return;
     c.vista = true; abiertas.push(c);
@@ -397,6 +469,8 @@ function memoria(zona) {
       if (x.motivo === y.motivo) {
         x.lista = y.lista = true; abiertas = []; encontradas++;
         if (encontradas === pares.length) {
+          clearInterval(reloj);
+          guardarMedalla("memoria", medallaDe("memoria", jugadas));
           pintar();
           if (guardarRecord("memoria", jugadas)) { celebrar(); aviso(`¡Nuevo récord: <strong>${jugadas} jugadas</strong>!`, dibujo("estrella", "#FFC857", "#EC3E8C", 40)); }
           const el = document.getElementById("record-juego"); if (el) el.textContent = `${recordDe("memoria")} jugadas`;
@@ -412,5 +486,5 @@ function memoria(zona) {
 
   zona.addEventListener("click", alClic);
   barajar();
-  return { parar() { zona.removeEventListener("click", alClic); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
+  return { parar() { clearInterval(reloj); zona.removeEventListener("click", alClic); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
 }

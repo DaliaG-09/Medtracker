@@ -46,7 +46,7 @@ const LOGROS = [
   { id: "planner", nombre: "Planificadora", desc: "Pusiste tres evaluaciones con su peso en un curso.", motivo: "flor", a: "#F9A8C9", b: "#FFC857", cumple: () => estado.cursos.some((c) => c.evaluaciones.filter((e) => num(e.peso) != null).length >= 3) },
   { id: "simula", nombre: "Bola de cristal", desc: "Probaste notas en el simulador.", motivo: "disco", a: "#F7931E", b: "#FDE2EA", cumple: () => estado.usoSimulador },
   { id: "recreo", nombre: "Hora del recreo", desc: "Jugaste tu primer juego.", motivo: "corazon", a: "#F7931E", b: "#FFF6F0", cumple: () => estado.jugo },
-  { id: "campeona", nombre: "Campeona del recreo", desc: "300 puntos atrapando notas, 15 libros, 800 metros o memoria en 14 jugadas.", motivo: "estrella", a: "#EC3E8C", b: "#FFC857", cumple: () => { const j = estado.juegos || {}; return (j.atrapa ?? 0) >= 300 || (j.salta ?? 0) >= 15 || (j.corre ?? 0) >= 800 || (j.memoria != null && j.memoria <= 14); } },
+  { id: "campeona", nombre: "Campeona del recreo", desc: "Ganaste una medalla de oro en cualquier juego.", motivo: "estrella", a: "#EC3E8C", b: "#FFC857", cumple: () => Object.values(estado.medallas || {}).includes("oro") },
   { id: "internado", nombre: "Rumbo al internado", desc: "Aprobaste todos los cursos antes del internado.", motivo: "cereza", a: "#F7931E", b: "#5E0B2B", cumple: () => { const ult = estado.ciclos[estado.ciclos.length - 1]?.id; const cs = estado.cursos.filter((c) => c.ciclo !== ult); return cs.length > 0 && cs.every((c) => c.notaFinal != null); } },
 ];
 
