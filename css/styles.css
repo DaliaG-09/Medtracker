@@ -220,3 +220,9 @@ p { margin: 0; }
 }
 .volver:hover { background: #fff; }
 .volver:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 2px; }
+
+.entrada.registrada { background: #F0FDF4; border-color: #86EFAC; }
+.lineas-sim { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.linea-sim { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 10px 14px; border-radius: 16px; background: var(--crema); font-weight: 800; font-size: 14px; }
+.linea-sim b { font-family: var(--titulo); font-weight: 400; font-size: 20px; color: var(--rosa-fuerte); grid-row: span 2; align-self: center; }
+.linea-sim small { font-size: 12px; font-weight: 700; }

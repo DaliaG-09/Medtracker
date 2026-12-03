@@ -370,33 +370,66 @@ function vistaCurso(id) {
   `;
 }
 
+// Nota que usa el simulador: la de prueba si escribió una; si no, la registrada.
+function notaSimulada(c) {
+  const n = num(simulacion[c.id]);
+  return n != null ? limitar(n, 0, 20) : c.notaFinal;
+}
+
+function ciclosDelSimulador() {
+  const desde = Math.max(0, estado.ciclos.findIndex((ci) => ci.id === estado.cicloActual));
+  return estado.ciclos.slice(desde).filter((ci) => estado.cursos.some((c) => c.ciclo === ci.id)).slice(0, 3);
+}
+
 function resultadoSimHTML() {
-  const extra = [];
-  for (const [id, v] of Object.entries(simulacion)) {
-    const c = cursoPorId(id), n = num(v);
-    if (c && c.notaFinal == null && n != null) extra.push({ creditos: c.creditos, nota: limitar(n, 0, 20) });
+  // Promedio simulado: récord + todos los cursos con nota (de prueba o registrada).
+  let puntos = estado.base.promedio * estado.base.creditos;
+  let creditos = estado.base.creditos;
+  for (const c of estado.cursos) {
+    const n = notaSimulada(c);
+    if (n != null) { puntos += n * c.creditos; creditos += c.creditos; }
   }
+  const promedio = puntos / creditos;
+  const restantes = estado.totalCreditos - creditos;
+  const necesario = necesarioPara(estado.meta, puntos, restantes);
   const R = resumen();
-  const S = resumen(extra);
-  const dif = S.promedio - R.promedio;
+  const dif = promedio - R.promedio;
+
+  const porCiclo = ciclosDelSimulador().map((ci) => {
+    const cursos = estado.cursos.filter((c) => c.ciclo === ci.id);
+    const total = cursos.reduce((s, c) => s + c.creditos, 0);
+    let p = 0, cr = 0;
+    for (const c of cursos) { const n = notaSimulada(c); if (n != null) { p += n * c.creditos; cr += c.creditos; } }
+    if (cr === 0) return "";
+    return `<div class="linea-sim"><span>Promedio del ciclo ${esc(ci.nombre)}</span><b>${f2(p / cr)}</b>
+      <small>${cr === total ? "ciclo completo" : `con ${cr} de ${total} créditos`}</small></div>`;
+  }).join("");
+
   return `<div class="resultado-sim">
-      <div class="circulo"><b>${f2(S.promedio)}</b><span>simulado</span></div>
+      <div class="circulo"><b>${f2(promedio)}</b><span>acumulado</span></div>
       <div>
-        <p class="variacion">Hoy: ${f2(R.promedio)} · ${dif >= 0 ? "sube" : "baja"} ${Math.abs(dif).toFixed(2)}</p>
-        <p class="ayuda" style="margin-top: 6px">${S.necesario == null ? "Con esto completarías todos tus créditos." : `Después necesitarías <strong>${f2(S.necesario)}</strong> en los ${S.restantes} créditos restantes para llegar a ${f2(estado.meta)}.`}</p>
+        <p class="variacion">${Math.abs(dif) < 0.005 ? "Igual que hoy" : `${dif > 0 ? "Sube" : "Baja"} ${Math.abs(dif).toFixed(2)} respecto a hoy`}</p>
+        <p class="ayuda" style="margin-top: 6px">${necesario == null ? "Con esto completarías todos tus créditos." : `Después necesitarías <strong>${f2(necesario)}</strong> en los ${restantes} créditos restantes para llegar a ${f2(estado.meta)}.`}</p>
       </div>
+    </div>
+    <div class="lineas-sim">
+      ${porCiclo}
+      <div class="linea-sim"><span>Hoy, con tus notas registradas</span><b>${f2(R.promedio)}</b><small>${R.creditos} créditos</small></div>
+      <div class="linea-sim"><span>Récord oficial (punto de partida)</span><b>${f2(estado.base.promedio)}</b><small>${estado.base.creditos} créditos</small></div>
     </div>`;
 }
 
 function vistaSimular() {
-  const pendientes = estado.cursos.filter((c) => c.notaFinal == null);
-  const ciclosConPendientes = estado.ciclos.filter((ci) => pendientes.some((c) => c.ciclo === ci.id)).slice(0, 3);
-  const bloques = ciclosConPendientes.map((ci) => `
+  const bloques = ciclosDelSimulador().map((ci) => `
     <h3 style="font-size: 18px; color: var(--vino-medio); margin-top: 16px">${esc(ci.nombre)}</h3>
-    ${pendientes.filter((c) => c.ciclo === ci.id).map((c) => `<div class="sim-fila">
-      <label for="sim-${esc(c.id)}">${esc(c.nombre)}<span class="detalle">${creditosTxt(c.creditos)}</span></label>
-      <input class="entrada" id="sim-${esc(c.id)}" data-sim="${esc(c.id)}" inputmode="decimal" placeholder="Nota" value="${esc(simulacion[c.id] ?? "")}">
-    </div>`).join("")}`).join("");
+    ${estado.cursos.filter((c) => c.ciclo === ci.id).map((c) => {
+      const registrada = c.notaFinal != null;
+      const valor = simulacion[c.id] ?? (registrada ? String(c.notaFinal) : "");
+      return `<div class="sim-fila">
+        <label for="sim-${esc(c.id)}">${esc(c.nombre)}<span class="detalle">${creditosTxt(c.creditos)}${registrada ? ` · nota registrada: ${f1(c.notaFinal)}` : ""}</span></label>
+        <input class="entrada ${registrada ? "registrada" : ""}" id="sim-${esc(c.id)}" data-sim="${esc(c.id)}" inputmode="decimal" placeholder="${registrada ? esc(f1(c.notaFinal)) : "Nota"}" value="${esc(valor)}">
+      </div>`;
+    }).join("")}`).join("");
 
   return `
     <div class="encabezado">
@@ -406,8 +439,8 @@ function vistaSimular() {
     <div class="fila-tarjetas" style="margin-top: 32px">
       <section class="tarjeta tarjeta-principal">
         <h2 style="font-size: 22px; color: var(--vino-medio)">¿Qué pasa si saco…?</h2>
-        <p class="ayuda" style="margin-top: 4px">Escribe notas de prueba. No se guardan en tu promedio.</p>
-        ${bloques || `<p class="vacio">No tienes cursos pendientes.</p>`}
+        <p class="ayuda" style="margin-top: 4px">Las notas que ya registraste aparecen puestas; puedes cambiarlas para probar. Nada de esto se guarda en tu promedio.</p>
+        ${bloques || `<p class="vacio">No tienes cursos por simular.</p>`}
         <div class="acciones"><button class="boton boton-claro" data-accion="limpiar-sim">Borrar notas de prueba</button></div>
       </section>
       <section class="tarjeta tarjeta-lado">
