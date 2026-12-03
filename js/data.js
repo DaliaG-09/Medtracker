@@ -57,3 +57,30 @@ const DATOS_INICIALES = {
     { id: "001076", nombre: "Internado en Ginecología y Obstetricia", creditos: 10, ciclo: "2029" },
   ].map((c) => ({ ...c, notaFinal: null, objetivo: null, evaluaciones: [] })),
 };
+
+// Promedio de cada semestre según el récord académico (sin repetir convalidaciones).
+// Sirve para el gráfico "Tu camino".
+const HISTORIAL = [
+  { semestre: "2016-1", promedio: 15.25 },
+  { semestre: "2017-1", promedio: 14.89 },
+  { semestre: "2018-1", promedio: 15.86 },
+  { semestre: "2018-2", promedio: 13.75 },
+  { semestre: "2019-1", promedio: 15.0 },
+  { semestre: "2019-2", promedio: 15.0 },
+  { semestre: "2022-1", promedio: 17.4 },
+  { semestre: "2022-2", promedio: 16.0 },
+  { semestre: "2024-1", promedio: 13.23 },
+  { semestre: "2024-2", promedio: 14.8 },
+  { semestre: "Ver. 2025", promedio: 15.0 },
+  { semestre: "2025-1", promedio: 14.8 },
+  { semestre: "2025-2", promedio: 15.7 },
+  { semestre: "2026-1", promedio: 14.25 },
+];
+
+// Campos nuevos que se agregan a los datos guardados de versiones anteriores.
+const VALORES_NUEVOS = {
+  tema: "atardecer",
+  fechaInternado: "2029-01-01",
+  logros: {},
+  usoSimulador: false,
+};

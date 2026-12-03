@@ -11,9 +11,14 @@ let anterior = null;
 function cargar() {
   try {
     const texto = localStorage.getItem(CLAVE);
-    if (texto) return JSON.parse(texto);
+    if (texto) return migrar(JSON.parse(texto));
   } catch (e) { /* sin almacenamiento disponible */ }
-  return JSON.parse(JSON.stringify(DATOS_INICIALES));
+  return migrar(JSON.parse(JSON.stringify(DATOS_INICIALES)));
+}
+
+function migrar(s) {
+  for (const [k, v] of Object.entries(VALORES_NUEVOS)) if (s[k] === undefined) s[k] = JSON.parse(JSON.stringify(v));
+  return s;
 }
 
 function guardar() {
@@ -113,14 +118,8 @@ function chipCurso(c, necesario) {
 
 /* ================= Vistas ================= */
 
-function tituloMotivador(R) {
-  if (R.necesario == null) return "¡Lo lograste!";
-  if (R.necesario > 20) return "Ajustemos la meta";
-  const entero = limitar(Math.round(R.necesario), 11, 20);
-  return `Más ${PALABRAS[entero]}, por favor`;
-}
 
-const NOMBRES_RUTA = { inicio: "Inicio", plan: "Mi plan", cursos: "Cursos", simular: "Simular", ajustes: "Ajustes", curso: "el curso" };
+const NOMBRES_RUTA = { inicio: "Inicio", plan: "Mi plan", cursos: "Cursos", simular: "Simular", ajustes: "Ajustes", logros: "Stickers", curso: "el curso" };
 
 function botonVolver(porDefecto) {
   const destino = anterior ? anterior.split("/")[0] : porDefecto;
@@ -150,6 +149,9 @@ function vistaInicio() {
   const R = resumen();
   const delCiclo = estado.cursos.filter((c) => c.ciclo === estado.cicloActual);
   const metas = [...new Set([15, 15.5, 16, estado.meta])].sort((a, b) => a - b);
+  const examenes = proximosExamenes();
+  const animo = animoMascota(R, examenes);
+  const diasInternado = diasHasta(estado.fechaInternado);
 
   let textoNecesario;
   if (R.necesario == null) {
@@ -157,7 +159,7 @@ function vistaInicio() {
       <p class="numero-grande">${f2(R.promedio)}</p>`;
   } else {
     textoNecesario = `<p class="etiqueta">Tu promedio de aquí al final debe ser</p>
-      <p class="numero-grande">${f2(R.necesario)}</p>
+      <p class="numero-grande" data-contar="${R.necesario.toFixed(2)}">${f2(R.necesario)}</p>
       <p class="etiqueta">para terminar la carrera con ${f2(estado.meta)}</p>
       <button class="enlace-boton" data-accion="explicar">¿Cómo se calcula?</button>`;
   }
@@ -174,7 +176,7 @@ function vistaInicio() {
     <div class="encabezado">
       <div>
         <p class="saludo">Ciclo ${esc(nombreCiclo(estado.cicloActual))} · ${esc(estado.nombre)}</p>
-        <h1 class="titulo-grande">${tituloMotivador(R)}</h1>
+        <h1 class="titulo-grande">${tituloMotivador(R, examenes)}</h1>
       </div>
       ${botonAjustesCelular()}
     </div>
@@ -183,7 +185,7 @@ function vistaInicio() {
       <section class="tarjeta tarjeta-principal" aria-label="Resumen de tu promedio">
         <svg class="flor-esquina" viewBox="-40 -40 80 80" aria-hidden="true"><use href="#flor-grande"></use></svg>
         <div class="resumen">
-          <div class="circulo"><b>${f2(R.promedio)}</b><span>promedio</span></div>
+          <div class="circulo"><b data-contar="${R.promedio.toFixed(2)}">${f2(R.promedio)}</b><span>promedio</span></div>
           <div class="necesitas">${textoNecesario}</div>
         </div>
         <div class="barra" role="img" aria-label="${Math.round(R.avance * 100)} % de la carrera aprobada"><div style="width:${(R.avance * 100).toFixed(1)}%"></div></div>
@@ -196,10 +198,32 @@ function vistaInicio() {
       </section>` : ""}
     </div>
 
+    <div class="fila-tarjetas fila-segunda">
+      <section class="tarjeta tarjeta-mascota" aria-label="Tu mascota">
+        <div class="mascota-caja">${mascotaSVG(animo)}</div>
+        <div class="burbuja"><p>${mensajeMascota(animo, R, examenes)}</p></div>
+        ${diasInternado != null && diasInternado > 0 ? `<p class="contador-internado"><b data-contar="${diasInternado}" data-dec="0">${diasInternado}</b> días para el internado</p>` : ""}
+      </section>
+      <section class="tarjeta tarjeta-examenes">
+        <h2>Próximos exámenes</h2>
+        ${examenes.length ? `<ul class="examenes">${examenes.slice(0, 4).map((x) => `<li>
+            <a href="#curso/${encodeURIComponent(x.curso.id)}"><span class="ex-nombre">${esc(x.ev.nombre || "Evaluación")}</span><span class="ex-curso">${esc(x.curso.nombre)} · ${esc(formatoFecha(x.ev.fecha))}</span></a>
+            <span class="ex-dias ${x.dias <= 3 ? "pronto" : ""}">${textoDias(x.dias)}</span>
+          </li>`).join("")}</ul>`
+          : `<p class="ayuda">Pon la fecha de cada evaluación dentro del curso y aquí verás la cuenta regresiva.</p>`}
+      </section>
+    </div>
+
     <h2 class="subtitulo">Este ciclo</h2>
     ${delCiclo.length
       ? `<div class="lista-cursos">${delCiclo.map((c) => filaCurso(c, R)).join("")}</div>`
       : `<p class="vacio">No hay cursos en el ciclo ${esc(nombreCiclo(estado.cicloActual))}. Agrégalos o muévelos desde <a href="#plan">Mi plan</a>.</p>`}
+
+    <section class="tarjeta tarjeta-grafico">
+      <h2>Tu camino, semestre a semestre</h2>
+      <p class="ayuda">Promedio de cada semestre. Los corazones rosados vienen de tu récord; los naranjas, de las notas que registres aquí.</p>
+      ${graficoSVG()}
+    </section>
   `;
 }
 
@@ -231,7 +255,7 @@ function vistaPlan() {
   }).join("");
 
   const totalPlan = estado.cursos.filter((c) => c.notaFinal == null).reduce((s, c) => s + c.creditos, 0);
-  const aviso = totalPlan !== R.restantes
+  const avisoPlan = totalPlan !== R.restantes
     ? `<p class="mensaje alerta">Tu plan suma ${totalPlan} créditos pendientes, pero te faltan ${R.restantes} para llegar a ${estado.totalCreditos}. Revisa si falta o sobra algún curso.</p>`
     : "";
 
@@ -240,7 +264,8 @@ function vistaPlan() {
       <div><p class="saludo">Así vas a llevar tus cursos</p><h1 class="titulo-pagina">Mi plan</h1></div>
       ${botonAjustesCelular()}
     </div>
-    ${aviso}
+    <section class="tarjeta tarjeta-tablero"><h2>Tu tablero</h2>${tableroHTML()}</section>
+    ${avisoPlan}
     <div class="ciclos">${tarjetas}</div>
 
     <section class="tarjeta" style="margin-top: 24px">
@@ -317,6 +342,7 @@ function vistaCurso(id) {
       <input class="entrada" aria-label="Nombre de la evaluación ${i + 1}" data-ev="${i}" data-campo="nombre" value="${esc(e.nombre)}" placeholder="Ej. Parcial">
       <input class="entrada" aria-label="Peso en porcentaje" data-ev="${i}" data-campo="peso" value="${esc(e.peso ?? "")}" inputmode="decimal" placeholder="%">
       <input class="entrada" aria-label="Nota" data-ev="${i}" data-campo="nota" value="${esc(e.nota ?? "")}" inputmode="decimal" placeholder="Nota">
+      <input class="entrada" type="date" aria-label="Fecha de ${esc(e.nombre || "la evaluación")}" data-ev="${i}" data-campo="fecha" value="${esc(e.fecha ?? "")}">
       <button class="quitar" data-accion="quitar-ev" data-indice="${i}" aria-label="Quitar ${esc(e.nombre || "evaluación")}">×</button>
     </div>`).join("");
 
@@ -333,9 +359,9 @@ function vistaCurso(id) {
       <section class="tarjeta tarjeta-principal">
         <svg class="flor-esquina" viewBox="-40 -40 80 80" aria-hidden="true"><use href="#flor-grande"></use></svg>
         <h2 style="font-size: 22px; color: var(--vino-medio)">Evaluaciones del sílabo</h2>
-        <p class="ayuda" style="margin-top: 4px">Pon cada evaluación con su peso (%) y la nota cuando la tengas.</p>
+        <p class="ayuda" style="margin-top: 4px">Pon cada evaluación con su peso (%), su fecha y la nota cuando la tengas.</p>
         <div class="evaluaciones">
-          ${c.evaluaciones.length ? `<div class="evaluacion evaluacion-cabeza"><span>Evaluación</span><span>Peso %</span><span>Nota</span><span></span></div>` : ""}
+          ${c.evaluaciones.length ? `<div class="evaluacion evaluacion-cabeza"><span>Evaluación</span><span>Peso %</span><span>Nota</span><span>Fecha</span><span></span></div>` : ""}
           ${filasEval}
         </div>
         <div class="acciones">
@@ -464,9 +490,17 @@ function vistaAjustes() {
         <label class="campo">Promedio del récord<input class="entrada" name="promedio" inputmode="decimal" value="${esc(estado.base.promedio)}"></label>
         <label class="campo">Créditos aprobados del récord<input class="entrada" name="creditos" inputmode="numeric" value="${esc(estado.base.creditos)}"></label>
         <label class="campo">Créditos de toda la carrera<input class="entrada" name="totalCreditos" inputmode="numeric" value="${esc(estado.totalCreditos)}"></label>
+        <label class="campo">Inicio del internado<input class="entrada" type="date" name="fechaInternado" value="${esc(estado.fechaInternado ?? "")}"></label>
         <div class="campo" style="justify-content: flex-end"><button class="boton">Guardar</button></div>
       </form>
       <p class="ayuda" style="margin-top: 12px">El promedio y los créditos del récord son tu punto de partida. Si actualizas el récord con notas que ya registraste aquí, quita esas notas finales de la app para no contarlas dos veces.</p>
+    </section>
+
+    <section class="tarjeta" style="margin-top: 20px">
+      <h2 style="font-size: 22px; color: var(--vino-medio)">Tema</h2>
+      <p class="ayuda" style="margin: 4px 0 12px">Cambia el look de toda la app.</p>
+      <div class="temas">${TEMAS.map((t) => `<button class="tema ${estado.tema === t.id ? "activo" : ""}" data-accion="tema" data-id="${t.id}" aria-pressed="${estado.tema === t.id}">
+        <span class="tema-muestra">${t.colores.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${esc(t.nombre)}</button>`).join("")}</div>
     </section>
 
     <section class="tarjeta" style="margin-top: 20px">
@@ -477,6 +511,25 @@ function vistaAjustes() {
         <label class="boton boton-amarillo" style="display: inline-flex; align-items: center">Importar respaldo<input type="file" accept="application/json,.json" data-accion="importar" class="oculto-visual"></label>
         <button class="boton boton-claro" data-accion="reiniciar">Volver a los datos iniciales</button>
       </div>
+    </section>
+  `;
+}
+
+function vistaLogros() {
+  const ganados = LOGROS.filter((l) => estado.logros[l.id]).length;
+  return `
+    <div class="encabezado">
+      <div><p class="saludo">${ganados} de ${LOGROS.length} stickers</p><h1 class="titulo-pagina">Mis stickers</h1></div>
+      ${botonAjustesCelular()}
+    </div>
+    <section class="tarjeta" style="margin-top: 32px">
+      <div class="album">${LOGROS.map((l) => stickerHTML(l)).join("")}</div>
+    </section>
+    <section class="tarjeta tarjeta-lado" style="margin-top: 20px">
+      <h2>Comparte tu avance</h2>
+      <p class="ayuda">Crea una imagen con tu promedio, tus créditos y tus stickers, lista para historias.</p>
+      <div class="acciones"><button class="boton" data-accion="compartir">Crear mi tarjeta</button></div>
+      <div id="vista-tarjeta"></div>
     </section>
   `;
 }
@@ -510,7 +563,8 @@ function ruta() {
 
 function render() {
   const { nombre, id } = ruta();
-  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: vistaCursos, simular: vistaSimular, ajustes: vistaAjustes };
+  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: vistaCursos, simular: vistaSimular, ajustes: vistaAjustes, logros: vistaLogros };
+  aplicarTema();
   const pagina = document.getElementById("pagina");
   pagina.innerHTML = nombre === "curso" ? vistaCurso(id) : (vistas[nombre] || vistaInicio)();
 
@@ -525,6 +579,10 @@ function render() {
 
 function cambiarRuta() {
   render();
+  animarNumeros();
+  const pag = document.getElementById("pagina");
+  pag.classList.add("entrando");
+  setTimeout(() => pag.classList.remove("entrando"), 900);
   window.scrollTo(0, 0);
   document.getElementById("pagina").focus({ preventScroll: true });
 }
@@ -544,6 +602,11 @@ document.addEventListener("click", (ev) => {
       else location.hash = "#" + el.dataset.defecto;
       break;
     case "explicar": explicar(); break;
+    case "tema": estado.tema = el.dataset.id; guardar(); render(); break;
+    case "compartir":
+      el.disabled = true; el.textContent = "Creando…";
+      compartirTarjeta().finally(() => { el.disabled = false; el.textContent = "Crear otra vez"; });
+      break;
     case "meta": estado.meta = Number(el.dataset.valor); guardar(); render(); break;
     case "ciclo-actual": estado.cicloActual = el.dataset.id; guardar(); render(); break;
     case "agregar-ev":
@@ -561,11 +624,19 @@ document.addEventListener("click", (ev) => {
     case "exportar": exportar(); break;
     case "reiniciar":
       if (confirm("Esto borra todas las notas y cambios que hiciste en la app. ¿Seguro?")) {
-        estado = JSON.parse(JSON.stringify(DATOS_INICIALES)); guardar(); render();
+        estado = migrar(JSON.parse(JSON.stringify(DATOS_INICIALES))); guardar(); render();
       }
       break;
   }
+  premiar();
 });
+
+// Revisa si ganó stickers nuevos y los celebra.
+function premiar() {
+  const nuevos = revisarLogros();
+  if (nuevos.length) { celebrar(); anunciarLogros(nuevos); }
+}
+let esperaPremio;
 
 document.addEventListener("input", (ev) => {
   const el = ev.target;
@@ -574,7 +645,7 @@ document.addEventListener("input", (ev) => {
 
   if (el.dataset.ev !== undefined && curso) {
     const e = curso.evaluaciones[Number(el.dataset.ev)];
-    e[el.dataset.campo] = el.dataset.campo === "nombre" ? el.value : num(el.value);
+    e[el.dataset.campo] = el.dataset.campo === "nombre" || el.dataset.campo === "fecha" ? el.value : num(el.value);
     guardar();
     document.getElementById("resumen-curso").innerHTML = resumenCursoHTML(curso);
   } else if (el.dataset.cursoCampo === "objetivo" && curso) {
@@ -584,12 +655,15 @@ document.addEventListener("input", (ev) => {
     document.getElementById("resumen-curso").innerHTML = resumenCursoHTML(curso);
   } else if (el.dataset.sim !== undefined) {
     simulacion[el.dataset.sim] = el.value;
+    if (!estado.usoSimulador) { estado.usoSimulador = true; guardar(); }
     document.getElementById("resultado-sim").innerHTML = resultadoSimHTML();
   }
 });
 
 document.addEventListener("change", (ev) => {
   const el = ev.target;
+  clearTimeout(esperaPremio);
+  esperaPremio = setTimeout(premiar, 300);
   if (el.dataset.accion === "mover") {
     const c = cursoPorId(el.dataset.id);
     if (c) { c.ciclo = el.value; guardar(); render(); }
@@ -608,7 +682,17 @@ document.addEventListener("submit", (ev) => {
   if (form.dataset.form === "nota-final") {
     const n = num(datos.nota);
     if (n == null || n < 0 || n > 20) { alert("Escribe una nota entre 0 y 20."); return; }
+    const antes = resumen().promedio;
     cursoPorId(id).notaFinal = n;
+    const despues = resumen().promedio;
+    if (despues > antes + 0.0001) {
+      celebrar();
+      aviso(`¡Tu promedio sube a <strong>${f2(despues)}</strong>!`, dibujo("cereza", "#EC3E8C", "#5E0B2B", 44));
+    } else if (despues < antes - 0.0001) {
+      aviso(`Aprobaste. Tu promedio queda en <strong>${f2(despues)}</strong>; lo recuperas en el próximo, reina.`, dibujo("corazon", "#F9A8C9", "#FFF6F0", 44));
+    } else {
+      aviso(`¡Aprobado! Tu promedio se mantiene en <strong>${f2(despues)}</strong>.`, dibujo("flor", "#FF7A3D", "#FFC857", 44));
+    }
   } else if (form.dataset.form === "nuevo-curso") {
     const cr = Math.round(num(datos.creditos) ?? 0);
     if (!datos.nombre.trim() || cr <= 0) return;
@@ -619,11 +703,13 @@ document.addEventListener("submit", (ev) => {
       alert("Revisa los números: la meta y el promedio van de 0 a 20, y los créditos de la carrera deben ser más que los aprobados.");
       return;
     }
-    Object.assign(estado, { nombre: datos.nombre.trim() || "Dalia", meta, cicloActual: datos.cicloActual, totalCreditos: Math.round(tot) });
+    Object.assign(estado, { nombre: datos.nombre.trim() || "Dalia", meta, cicloActual: datos.cicloActual, totalCreditos: Math.round(tot), fechaInternado: datos.fechaInternado || null });
+    aviso("Guardado.");
     estado.base = { promedio: prom, creditos: Math.round(cr) };
   }
   guardar();
   render();
+  premiar();
 });
 
 /* ================= Respaldo ================= */
@@ -643,7 +729,7 @@ function importar(archivo) {
     try {
       const datos = JSON.parse(lector.result);
       if (!Array.isArray(datos.cursos) || !datos.base || !Array.isArray(datos.ciclos)) throw new Error("formato");
-      estado = datos; guardar(); render();
+      estado = migrar(datos); guardar(); render();
       alert("Listo, tus datos se importaron.");
     } catch (e) {
       alert("Ese archivo no parece un respaldo de Med Tracker.");
@@ -665,6 +751,10 @@ window.addEventListener("hashchange", (ev) => {
   cambiarRuta();
 });
 render();
+animarNumeros();
+document.getElementById("pagina").classList.add("entrando");
+setTimeout(() => document.getElementById("pagina").classList.remove("entrando"), 900);
+setTimeout(premiar, 900);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

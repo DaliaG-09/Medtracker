@@ -34,6 +34,7 @@
         <a href="#plan" data-ruta="plan">Mi plan</a>
         <a href="#cursos" data-ruta="cursos">Cursos</a>
         <a href="#simular" data-ruta="simular">Simular</a>
+        <a href="#logros" data-ruta="logros">Stickers</a>
         <a href="#ajustes" data-ruta="ajustes" class="solo-lateral">Ajustes</a>
       </nav>
       <div class="lateral-ciclo">
@@ -45,13 +46,13 @@
     <main class="contenido">
       <div class="decor" aria-hidden="true">
         <svg class="olas" viewBox="0 0 1200 300" preserveAspectRatio="none">
-          <rect width="1200" height="300" fill="#FBD3DF"></rect>
-          <path d="M0 200 Q 75 176 150 200 T 300 200 T 450 200 T 600 200 T 750 200 T 900 200 T 1050 200 T 1200 200 V 300 H 0 Z" fill="#F9A8C9"></path>
-          <path d="M0 226 Q 75 202 150 226 T 300 226 T 450 226 T 600 226 T 750 226 T 900 226 T 1050 226 T 1200 226 V 300 H 0 Z" fill="#EC3E8C"></path>
-          <path d="M0 252 Q 75 228 150 252 T 300 252 T 450 252 T 600 252 T 750 252 T 900 252 T 1050 252 T 1200 252 V 300 H 0 Z" fill="#FDBA74"></path>
-          <path d="M0 278 Q 75 254 150 278 T 300 278 T 450 278 T 600 278 T 750 278 T 900 278 T 1050 278 T 1200 278 V 300 H 0 Z" fill="#F7931E"></path>
+          <rect width="1200" height="300" class="cielo"></rect>
+          <path d="M0 200 Q 75 176 150 200 T 300 200 T 450 200 T 600 200 T 750 200 T 900 200 T 1050 200 T 1200 200 V 300 H 0 Z" class="ola ola1"></path>
+          <path d="M0 226 Q 75 202 150 226 T 300 226 T 450 226 T 600 226 T 750 226 T 900 226 T 1050 226 T 1200 226 V 300 H 0 Z" class="ola ola2"></path>
+          <path d="M0 252 Q 75 228 150 252 T 300 252 T 450 252 T 600 252 T 750 252 T 900 252 T 1050 252 T 1200 252 V 300 H 0 Z" class="ola ola3"></path>
+          <path d="M0 278 Q 75 254 150 278 T 300 278 T 450 278 T 600 278 T 750 278 T 900 278 T 1050 278 T 1200 278 V 300 H 0 Z" class="ola ola4"></path>
         </svg>
-        <svg class="sol" viewBox="0 0 150 150"><circle cx="75" cy="75" r="72" fill="#FFC857"></circle><circle cx="75" cy="75" r="56" fill="#FF9F1C"></circle></svg>
+        <svg class="sol" viewBox="0 0 150 150"><circle cx="75" cy="75" r="72" class="sol1"></circle><circle cx="75" cy="75" r="56" class="sol2"></circle></svg>
         <svg class="cerezas" viewBox="0 0 110 90">
           <path d="M30 0 C 26 26, 38 44, 50 58 M84 0 C 86 28, 70 46, 50 58" stroke="#EC3E8C" stroke-width="3" fill="none"></path>
           <use href="#ball" x="30" y="26"></use><use href="#ball" x="82" y="32"></use>
@@ -67,12 +68,15 @@
     </main>
   </div>
 
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+
   <dialog id="dialogo" class="dialogo">
     <div id="dialogo-contenido"></div>
     <form method="dialog"><button class="boton boton-vino">Entendido</button></form>
   </dialog>
 
   <script src="js/data.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
