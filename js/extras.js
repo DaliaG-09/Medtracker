@@ -265,6 +265,7 @@ function celebrar() {
 
 function aviso(html, conDibujo = "") {
   const caja = document.getElementById("avisos");
+  while (caja.children.length >= 2) caja.firstElementChild.remove();
   const el = document.createElement("div");
   el.className = "aviso";
   el.setAttribute("role", "status");

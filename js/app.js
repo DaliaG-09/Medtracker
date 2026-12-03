@@ -104,6 +104,15 @@ function infoEvaluaciones(c, objetivo) {
   };
 }
 
+// Texto corto "necesitas X" para un examen pendiente del curso.
+function textoNecesitaEv(c, R) {
+  const info = infoEvaluaciones(c, objetivoDe(c, R.necesario));
+  if (info.necesitaResto == null) return "";
+  if (info.necesitaResto <= 0) return `<span class="ex-necesita ok">Ya lo tienes</span>`;
+  if (info.necesitaResto > 20) return `<span class="ex-necesita">Más de 20</span>`;
+  return `<span class="ex-necesita">Necesitas ${f1(Math.max(info.necesitaResto, 0))}</span>`;
+}
+
 function chipCurso(c, necesario) {
   if (c.notaFinal != null) return { texto: `Nota ${f1(c.notaFinal)}`, clase: "ok" };
   const obj = objetivoDe(c, necesario);
@@ -208,9 +217,10 @@ function vistaInicio() {
         <h2>Próximos exámenes</h2>
         ${examenes.length ? `<ul class="examenes">${examenes.slice(0, 4).map((x) => `<li>
             <a href="#curso/${encodeURIComponent(x.curso.id)}"><span class="ex-nombre">${esc(x.ev.nombre || "Evaluación")}</span><span class="ex-curso">${esc(x.curso.nombre)} · ${esc(formatoFecha(x.ev.fecha))}</span></a>
-            <span class="ex-dias ${x.dias <= 3 ? "pronto" : ""}">${textoDias(x.dias)}</span>
+            <span class="ex-lado"><span class="ex-dias ${x.dias <= 3 ? "pronto" : ""}">${textoDias(x.dias)}</span>${textoNecesitaEv(x.curso, R)}</span>
           </li>`).join("")}</ul>`
-          : `<p class="ayuda">Pon la fecha de cada evaluación dentro del curso y aquí verás la cuenta regresiva.</p>`}
+          : `<p class="ayuda">Agrega tus exámenes con su peso y su fecha, y aquí verás la cuenta regresiva y cuánto necesitas en cada uno.</p>`}
+        <div class="acciones"><button class="boton boton-amarillo" data-accion="nuevo-examen">+ Agregar examen</button></div>
       </section>
     </div>
 
@@ -311,6 +321,8 @@ function resumenCursoHTML(c) {
 
   if (info.pesoTotal > 100.01) {
     html += `<p class="mensaje alerta">Los pesos suman ${f1(info.pesoTotal)} %. Revisa el sílabo: deberían sumar 100 %.</p>`;
+  } else if (c.evaluaciones.length && info.pesoTotal < 99.99) {
+    html += `<p class="ayuda" style="margin-top: 12px">Pesos puestos: ${f1(info.pesoTotal)} % de 100 %. Si te falta alguna evaluación del sílabo, agrégala para que el cálculo sea exacto.</p>`;
   }
 
   if (info.pesoEvaluado === 0) {
@@ -332,6 +344,28 @@ function resumenCursoHTML(c) {
   return html;
 }
 
+// Lo que dice debajo de cada evaluación.
+function chipEvaluacion(c, e) {
+  if (c.notaFinal != null) return "";
+  const peso = num(e.peso), nota = num(e.nota);
+  if (peso == null) return "Ponle su peso (%) para calcular.";
+  const R = resumen();
+  const info = infoEvaluaciones(c, objetivoDe(c, R.necesario));
+  const vale = `Vale ${f1(peso)} % del curso`;
+  if (nota != null) return `${vale} · aporta ${f2((peso * nota) / 100)} puntos a tu nota`;
+  if (info.necesitaResto == null) return vale;
+  if (info.necesitaResto <= 0) return `${vale} · tu objetivo ya está asegurado`;
+  if (info.necesitaResto > 20) return `${vale} · con este objetivo necesitarías más de 20`;
+  return `${vale} · <strong>necesitas ${f1(info.necesitaResto)}</strong>`;
+}
+
+function actualizarChips(c) {
+  document.querySelectorAll("[data-necesita]").forEach((el) => {
+    const e = c.evaluaciones[Number(el.dataset.necesita)];
+    if (e) el.innerHTML = chipEvaluacion(c, e);
+  });
+}
+
 function vistaCurso(id) {
   const c = cursoPorId(id);
   if (!c) return `<p class="vacio">No encontré ese curso. <a href="#cursos">Volver a Cursos</a></p>`;
@@ -344,6 +378,7 @@ function vistaCurso(id) {
       <input class="entrada" aria-label="Nota" data-ev="${i}" data-campo="nota" value="${esc(e.nota ?? "")}" inputmode="decimal" placeholder="Nota">
       <input class="entrada" type="date" aria-label="Fecha de ${esc(e.nombre || "la evaluación")}" data-ev="${i}" data-campo="fecha" value="${esc(e.fecha ?? "")}">
       <button class="quitar" data-accion="quitar-ev" data-indice="${i}" aria-label="Quitar ${esc(e.nombre || "evaluación")}">×</button>
+      <p class="ev-necesita" data-necesita="${i}">${chipEvaluacion(c, e)}</p>
     </div>`).join("");
 
   return `
@@ -366,6 +401,9 @@ function vistaCurso(id) {
         </div>
         <div class="acciones">
           <button class="boton boton-amarillo" data-accion="agregar-ev">+ Agregar evaluación</button>
+        </div>
+        <div class="rapidos" aria-label="Agregar rápido">
+          ${["Parcial", "Final", "Práctica", "Seminario", "Exposición", "Caso clínico"].map((n) => `<button class="rapido" data-accion="agregar-ev" data-nombre="${n}">+ ${n}</button>`).join("")}
         </div>
         <div id="resumen-curso">${resumenCursoHTML(c)}</div>
       </section>
@@ -553,6 +591,31 @@ function explicar() {
   document.getElementById("dialogo").showModal();
 }
 
+function abrirNuevoExamen() {
+  const R = resumen();
+  const pendientes = estado.cursos.filter((c) => c.notaFinal == null);
+  const actuales = pendientes.filter((c) => c.ciclo === estado.cicloActual);
+  const otros = pendientes.filter((c) => c.ciclo !== estado.cicloActual);
+  const op = (c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`;
+  document.getElementById("dialogo-contenido").innerHTML = `<h2>Nuevo examen</h2>
+    <form data-form="examen" class="form-examen">
+      <label class="campo">Curso<select class="entrada" name="curso" required>
+        ${actuales.length ? `<optgroup label="Este ciclo">${actuales.map(op).join("")}</optgroup>` : ""}
+        ${otros.length ? `<optgroup label="Otros ciclos">${otros.map(op).join("")}</optgroup>` : ""}
+      </select></label>
+      <label class="campo">Nombre<input class="entrada" name="nombre" list="nombres-examen" placeholder="Ej. Parcial 1" required></label>
+      <datalist id="nombres-examen"><option value="Parcial 1"><option value="Parcial 2"><option value="Examen final"><option value="Práctica"><option value="Seminario"><option value="Exposición"><option value="Caso clínico"></datalist>
+      <div class="grupo-dos">
+        <label class="campo">Peso en el curso (%)<input class="entrada" name="peso" inputmode="decimal" placeholder="Ej. 30" required></label>
+        <label class="campo">Fecha<input class="entrada" type="date" name="fecha"></label>
+      </div>
+      <label class="campo">Nota (si ya la tienes)<input class="entrada" name="nota" inputmode="decimal" placeholder="Opcional"></label>
+      <p class="ayuda">El peso es cuánto vale el examen dentro del curso según el sílabo (por ejemplo, el parcial 30 %).</p>
+      <div class="acciones"><button class="boton">Guardar examen</button></div>
+    </form>`;
+  document.getElementById("dialogo").showModal();
+}
+
 /* ================= Enrutador ================= */
 
 function ruta() {
@@ -602,6 +665,7 @@ document.addEventListener("click", (ev) => {
       else location.hash = "#" + el.dataset.defecto;
       break;
     case "explicar": explicar(); break;
+    case "nuevo-examen": abrirNuevoExamen(); break;
     case "tema": estado.tema = el.dataset.id; guardar(); render(); break;
     case "compartir":
       el.disabled = true; el.textContent = "Creando…";
@@ -610,8 +674,8 @@ document.addEventListener("click", (ev) => {
     case "meta": estado.meta = Number(el.dataset.valor); guardar(); render(); break;
     case "ciclo-actual": estado.cicloActual = el.dataset.id; guardar(); render(); break;
     case "agregar-ev":
-      curso.evaluaciones.push({ nombre: "", peso: null, nota: null }); guardar(); render();
-      document.querySelector(`[data-ev="${curso.evaluaciones.length - 1}"][data-campo="nombre"]`)?.focus();
+      curso.evaluaciones.push({ nombre: el.dataset.nombre || "", peso: null, nota: null, fecha: "" }); guardar(); render();
+      document.querySelector(`[data-ev="${curso.evaluaciones.length - 1}"][data-campo="${el.dataset.nombre ? "peso" : "nombre"}"]`)?.focus();
       break;
     case "quitar-ev": curso.evaluaciones.splice(Number(el.dataset.indice), 1); guardar(); render(); break;
     case "quitar-final": curso.notaFinal = null; guardar(); render(); break;
@@ -648,11 +712,13 @@ document.addEventListener("input", (ev) => {
     e[el.dataset.campo] = el.dataset.campo === "nombre" || el.dataset.campo === "fecha" ? el.value : num(el.value);
     guardar();
     document.getElementById("resumen-curso").innerHTML = resumenCursoHTML(curso);
+    actualizarChips(curso);
   } else if (el.dataset.cursoCampo === "objetivo" && curso) {
     const n = num(el.value);
     curso.objetivo = n == null ? null : limitar(n, 0, 20);
     guardar();
     document.getElementById("resumen-curso").innerHTML = resumenCursoHTML(curso);
+    actualizarChips(curso);
   } else if (el.dataset.sim !== undefined) {
     simulacion[el.dataset.sim] = el.value;
     if (!estado.usoSimulador) { estado.usoSimulador = true; guardar(); }
@@ -679,7 +745,20 @@ document.addEventListener("submit", (ev) => {
   const datos = Object.fromEntries(new FormData(form));
   const { id } = ruta();
 
-  if (form.dataset.form === "nota-final") {
+  if (form.dataset.form === "examen") {
+    const c = cursoPorId(datos.curso), peso = num(datos.peso), nota = num(datos.nota);
+    if (!c || peso == null || peso <= 0 || peso > 100) { alert("Revisa el peso: va de 1 a 100 %."); return; }
+    if (nota != null && (nota < 0 || nota > 20)) { alert("La nota va de 0 a 20."); return; }
+    c.evaluaciones.push({ nombre: datos.nombre.trim(), peso, nota, fecha: datos.fecha || "" });
+    document.getElementById("dialogo").close();
+    guardar(); render(); premiar();
+    const R2 = resumen();
+    const info = infoEvaluaciones(c, objetivoDe(c, R2.necesario));
+    aviso(info.necesitaResto != null && info.necesitaResto > 0 && info.necesitaResto <= 20
+      ? `Guardado. En lo que falta de ${esc(c.nombre)} necesitas <strong>${f1(info.necesitaResto)}</strong>.`
+      : `Guardado en ${esc(c.nombre)}.`, dibujo("flor", "#FF7A3D", "#FFC857", 40));
+    return;
+  } else if (form.dataset.form === "nota-final") {
     const n = num(datos.nota);
     if (n == null || n < 0 || n > 20) { alert("Escribe una nota entre 0 y 20."); return; }
     const antes = resumen().promedio;
