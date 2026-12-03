@@ -1,6 +1,6 @@
 // Guarda la app para que abra sin internet. Cambia VERSION al publicar cambios.
-const VERSION = "medtracker-v6";
-const ARCHIVOS = ["./", "index.html", "css/styles.css", "js/data.js", "js/extras.js", "js/app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const VERSION = "medtracker-v7";
+const ARCHIVOS = ["./", "index.html", "css/styles.css", "js/data.js", "js/extras.js", "js/juegos.js", "js/app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)));

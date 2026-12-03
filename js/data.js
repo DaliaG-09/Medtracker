@@ -83,4 +83,6 @@ const VALORES_NUEVOS = {
   fechaInternado: "2029-01-01",
   logros: {},
   usoSimulador: false,
+  juegos: {},
+  jugo: false,
 };

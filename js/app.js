@@ -128,7 +128,7 @@ function chipCurso(c, necesario) {
 /* ================= Vistas ================= */
 
 
-const NOMBRES_RUTA = { inicio: "Inicio", plan: "Mi plan", cursos: "Cursos", simular: "Simular", ajustes: "Ajustes", logros: "Stickers", curso: "el curso" };
+const NOMBRES_RUTA = { inicio: "Inicio", plan: "Mi plan", cursos: "Cursos", simular: "Simular", ajustes: "Ajustes", logros: "Stickers", jugar: "Jugar", curso: "el curso" };
 
 function botonVolver(porDefecto) {
   const destino = anterior ? anterior.split("/")[0] : porDefecto;
@@ -626,10 +626,12 @@ function ruta() {
 
 function render() {
   const { nombre, id } = ruta();
-  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: vistaCursos, simular: vistaSimular, ajustes: vistaAjustes, logros: vistaLogros };
+  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: vistaCursos, simular: vistaSimular, ajustes: vistaAjustes, logros: vistaLogros, jugar: () => vistaJugar(id) };
+  if (nombre !== "jugar") pararJuego();
   aplicarTema();
   const pagina = document.getElementById("pagina");
   pagina.innerHTML = nombre === "curso" ? vistaCurso(id) : (vistas[nombre] || vistaInicio)();
+  if (nombre === "jugar" && id) montarJuego();
 
   const activa = nombre === "curso" ? "cursos" : (vistas[nombre] ? nombre : "inicio");
   document.querySelectorAll(".menu a").forEach((a) => {
