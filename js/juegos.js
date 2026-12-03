@@ -33,12 +33,17 @@ function vistaJugar(id) {
     const j = JUEGOS.find((x) => x.id === id);
     if (!j) return `<p class="vacio">Ese juego no existe. <a href="#jugar">Ver juegos</a></p>`;
     const rec = recordDe(id);
-    return `
-      ${botonVolver("jugar")}
-      <div class="encabezado"><div><h1 class="titulo-pagina">${esc(j.nombre)}</h1>
-        <p class="saludo" style="margin-top: 6px">Récord: <span id="record-juego">${rec == null ? "–" : `${rec} ${j.unidad}`}</span></p></div></div>
+    return `<div class="pantalla-juego" id="pantalla-juego">
+      <div class="juego-barra">
+        <a class="volver" href="#jugar" style="text-decoration: none">← Juegos</a>
+        <div class="juego-titulo"><h1>${esc(j.nombre)}</h1><p>Récord: <span id="record-juego">${rec == null ? "–" : `${rec} ${j.unidad}`}</span></p></div>
+        <button class="boton-icono pantalla-completa" data-accion="pantalla-completa" aria-label="Pantalla completa">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A1240" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+        </button>
+      </div>
       <div class="zona-juego" id="zona-juego" data-juego="${esc(id)}"></div>
-      <p class="ayuda ayuda-juego">${esc(j.desc)} ${id === "memoria" ? "" : "En la compu también puedes usar las flechas o la barra espaciadora."}</p>`;
+      <p class="ayuda-juego">${esc(j.desc)}${id === "memoria" ? "" : " En la compu también puedes usar las flechas o la barra espaciadora."}</p>
+    </div>`;
   }
   return `
     <div class="encabezado">
@@ -110,26 +115,37 @@ function textoCentrado(g, texto, x, y, tam, color, fuente = "Shrikhand, Georgia,
 
 function cartelLienzo(g, W, H, titulo, lineas) {
   g.fillStyle = "rgba(61, 10, 30, 0.35)"; g.fillRect(0, 0, W, H);
-  const cw = W - 60, ch = 120 + lineas.length * 28, cx = 30, cy = H / 2 - ch / 2;
+  const m = W < 300 ? 16 : 30, cw = W - m * 2, ch = 120 + lineas.length * 28, cx = m, cy = H / 2 - ch / 2;
   redondo(g, cx, cy + 6, cw, ch, 26); g.fillStyle = "#C2410C"; g.fill();
   redondo(g, cx, cy, cw, ch, 26); g.fillStyle = "#FFF6F0"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#EC3E8C"; g.stroke();
-  textoCentrado(g, titulo, W / 2, cy + 52, 30, "#EC3E8C");
-  g.font = "900 17px Nunito, sans-serif"; g.textAlign = "center"; g.fillStyle = "#5E0B2B";
+  textoCentrado(g, titulo, W / 2, cy + 52, Math.min(30, W / 9), "#EC3E8C");
+  g.font = `900 ${W < 300 ? 15 : 17}px Nunito, sans-serif`; g.textAlign = "center"; g.fillStyle = "#5E0B2B";
   lineas.forEach((l, i) => g.fillText(l, W / 2, cy + 92 + i * 28));
 }
 
 /* ================= Juegos de lienzo ================= */
 
 function juegoLienzo(zona, id) {
-  const W = 360, H = 560;
+  // El lienzo llena todo el espacio disponible: alto lógico fijo (560) y ancho según la pantalla.
+  const H = 560;
+  let W = 360;
   const lienzo = document.createElement("canvas");
   lienzo.className = "lienzo-juego";
-  lienzo.width = W * devicePixelRatio; lienzo.height = H * devicePixelRatio;
   lienzo.setAttribute("aria-label", "Área de juego");
   lienzo.tabIndex = 0;
   zona.appendChild(lienzo);
   const g = lienzo.getContext("2d");
-  g.scale(devicePixelRatio, devicePixelRatio);
+  function ajustar() {
+    const aw = Math.max(200, zona.clientWidth), ah = Math.max(200, zona.clientHeight);
+    W = Math.round(Math.max(220, Math.min(1500, (H * aw) / ah)));
+    const escala = (ah / H) * devicePixelRatio;
+    lienzo.width = Math.round(W * escala); lienzo.height = Math.round(H * escala);
+    lienzo.style.width = aw + "px"; lienzo.style.height = ah + "px";
+    g.setTransform(escala, 0, 0, escala, 0, 0);
+  }
+  ajustar();
+  const alRedimensionar = () => ajustar();
+  window.addEventListener("resize", alRedimensionar);
 
   const juego = { atrapa: atrapaLasNotas, salta: cerezaSaltarina, corre: cerezaCorredora }[id]();
   let fase = "inicio", cuadro = 0, ultimo = performance.now(), pid = 0, nuevoRecord = false;
@@ -179,6 +195,8 @@ function juegoLienzo(zona, id) {
       cancelAnimationFrame(pid);
       window.removeEventListener("keydown", alTecla);
       window.removeEventListener("keyup", alSoltar);
+      window.removeEventListener("resize", alRedimensionar);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     },
   };
 }
@@ -200,6 +218,7 @@ function atrapaLasNotas() {
       const vel = 2.2 + Math.min(4, tiempo / 900);
       if (flechas) objetivoX = x + flechas * 40;
       objetivoX = Math.max(30, Math.min(W - 30, objetivoX));
+      x = Math.max(30, Math.min(W - 30, x));
       x += (objetivoX - x) * Math.min(1, 0.22 * dt);
       if (Math.random() < 0.028 * dt * (1 + tiempo / 2500)) {
         const r = Math.random();
@@ -393,5 +412,5 @@ function memoria(zona) {
 
   zona.addEventListener("click", alClic);
   barajar();
-  return { parar() { zona.removeEventListener("click", alClic); } };
+  return { parar() { zona.removeEventListener("click", alClic); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
 }

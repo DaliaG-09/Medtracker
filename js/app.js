@@ -668,6 +668,12 @@ document.addEventListener("click", (ev) => {
       break;
     case "explicar": explicar(); break;
     case "nuevo-examen": abrirNuevoExamen(); break;
+    case "pantalla-completa": {
+      const el2 = document.getElementById("pantalla-juego");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else el2?.requestFullscreen?.().catch(() => {});
+      break;
+    }
     case "tema": estado.tema = el.dataset.id; guardar(); render(); break;
     case "compartir":
       el.disabled = true; el.textContent = "Creando…";

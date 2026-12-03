@@ -388,3 +388,24 @@ body[data-tema="noche"] {
 .memoria-fin { margin-top: 16px; text-align: center; padding: 16px 20px; border-radius: 24px; background: var(--crema); font-weight: 900; }
 .memoria-fin p { margin-bottom: 10px; font-size: 17px; }
 @media (max-width: 899px) { .menu a { padding: 12px 6px; font-size: 11.5px; } }
+
+/* Juego en pantalla completa */
+.pantalla-juego {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+  background: var(--cielo);
+}
+.pantalla-juego:fullscreen { padding: 14px; }
+.juego-barra { display: flex; align-items: center; gap: 12px; }
+.juego-barra .volver { margin: 0; flex-shrink: 0; }
+.juego-titulo { flex: 1; min-width: 0; }
+.juego-titulo h1 { font-size: clamp(20px, 3.4vw, 32px); color: var(--rosa); text-shadow: 2px 2px 0 var(--sombra-titulo); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.juego-titulo p { font-size: 13px; font-weight: 900; color: var(--sobre-cielo); }
+.pantalla-completa { background: var(--crema); }
+.pantalla-juego .zona-juego { flex: 1; min-height: 0; margin: 0; display: flex; align-items: center; justify-content: center; }
+.pantalla-juego .lienzo-juego { max-width: none; max-height: none; aspect-ratio: auto; border-radius: 22px; border-width: 3px; box-shadow: 0 6px 0 var(--naranja-oscuro); }
+.pantalla-juego .ayuda-juego { margin: 0 auto; max-width: 640px; text-align: center; font-size: 13px; font-weight: 700; color: var(--sobre-cielo); }
+.pantalla-juego .zona-juego[data-juego="memoria"] { flex-direction: column; justify-content: center; }
+.pantalla-juego .memoria-barra { max-width: calc((100dvh - 210px) / 1.42); min-width: min(100%, 300px); }
+.pantalla-juego .memoria { width: min(100%, calc((100dvh - 210px) / 1.42)); max-width: none; }
+@media (max-width: 600px) { .pantalla-juego .ayuda-juego { display: none; } .juego-barra .volver { padding: 8px 12px; font-size: 13px; } }
