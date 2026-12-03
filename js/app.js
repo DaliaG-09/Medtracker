@@ -5,6 +5,8 @@
 const CLAVE = "medtracker-dalia";
 let estado = cargar();
 let simulacion = {}; // notas de prueba del simulador (no se guardan)
+let pila = []; // pantallas visitadas, para el botón "Volver"
+let anterior = null;
 
 function cargar() {
   try {
@@ -116,6 +118,13 @@ function tituloMotivador(R) {
   if (R.necesario > 20) return "Ajustemos la meta";
   const entero = limitar(Math.round(R.necesario), 11, 20);
   return `Más ${PALABRAS[entero]}, por favor`;
+}
+
+const NOMBRES_RUTA = { inicio: "Inicio", plan: "Mi plan", cursos: "Cursos", simular: "Simular", ajustes: "Ajustes", curso: "el curso" };
+
+function botonVolver(porDefecto) {
+  const destino = anterior ? anterior.split("/")[0] : porDefecto;
+  return `<button class="volver" data-accion="volver" data-defecto="${porDefecto}">← Volver a ${esc(NOMBRES_RUTA[destino] || "Inicio")}</button>`;
 }
 
 function botonAjustesCelular() {
@@ -312,7 +321,7 @@ function vistaCurso(id) {
     </div>`).join("");
 
   return `
-    <a href="#cursos" class="saludo" style="text-decoration: none">← Cursos</a>
+    ${botonVolver("cursos")}
     <div class="encabezado" style="margin-top: 6px">
       <div>
         <h1 class="titulo-pagina">${esc(c.nombre)}</h1>
@@ -412,7 +421,7 @@ function vistaSimular() {
 function vistaAjustes() {
   return `
     <div class="encabezado">
-      <div><p class="saludo">Tus datos de partida</p><h1 class="titulo-pagina">Ajustes</h1></div>
+      <div>${botonVolver("inicio")}<p class="saludo">Tus datos de partida</p><h1 class="titulo-pagina">Ajustes</h1></div>
     </div>
     <section class="tarjeta" style="margin-top: 32px">
       <form class="grupo" data-form="ajustes">
@@ -497,6 +506,10 @@ document.addEventListener("click", (ev) => {
   const curso = cursoPorId(id);
 
   switch (accion) {
+    case "volver":
+      if (anterior) history.back();
+      else location.hash = "#" + el.dataset.defecto;
+      break;
     case "explicar": explicar(); break;
     case "meta": estado.meta = Number(el.dataset.valor); guardar(); render(); break;
     case "ciclo-actual": estado.cicloActual = el.dataset.id; guardar(); render(); break;
@@ -608,7 +621,16 @@ function importar(archivo) {
 
 /* ================= Inicio ================= */
 
-window.addEventListener("hashchange", cambiarRuta);
+window.addEventListener("hashchange", (ev) => {
+  const viejo = decodeURIComponent(new URL(ev.oldURL).hash.replace(/^#/, "")) || "inicio";
+  const nuevo = decodeURIComponent(location.hash.replace(/^#/, "")) || "inicio";
+  // Pila de pantallas visitadas: si regresa a la última, la saca; si no, guarda de dónde viene.
+  if (pila.length && pila[pila.length - 1] === nuevo) pila.pop();
+  else if (viejo !== nuevo) pila.push(viejo);
+  if (pila.length > 30) pila.shift();
+  anterior = pila[pila.length - 1] ?? null;
+  cambiarRuta();
+});
 render();
 
 if ("serviceWorker" in navigator) {

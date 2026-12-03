@@ -212,3 +212,11 @@ p { margin: 0; }
   .flor-esquina { width: 58px; height: 58px; top: -32px; right: -8px; }
   .tarjeta-principal { padding-top: 32px; }
 }
+
+.volver {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; margin-bottom: 6px;
+  border: 0; border-radius: 999px; background: var(--crema); color: var(--vino-medio);
+  font-weight: 900; font-size: 14px; cursor: pointer; box-shadow: 0 3px 0 var(--rosa-medio);
+}
+.volver:hover { background: #fff; }
+.volver:focus-visible { outline: 3px solid var(--amarillo); outline-offset: 2px; }
