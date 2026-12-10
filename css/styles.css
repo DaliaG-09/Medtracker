@@ -511,3 +511,11 @@ body[data-tema="noche"] {
 .nav-ciclo-btn:hover { background: var(--vino); }
 .lateral-ciclo { display: block; text-decoration: none; }
 .lateral-ciclo:hover { background: #8A1240; }
+
+/* Cursos adelantados */
+.etiqueta-malla { display: block; margin-top: 3px; font-size: 12px; font-weight: 800; color: #7C3AED; }
+.estado-chip.adelantado, .sello.adelantado { background: #EDE9FE; color: #5B21B6; }
+.fila-adelantada th, .fila-adelantada td { background: #FAF7FF; }
+.fila-adelantada .nota-tabla { color: #6D28D9; }
+.nota-adelantados { margin-top: 8px; color: #5B21B6; }
+.adelantado-plan a { color: #5B21B6 !important; }

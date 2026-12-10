@@ -25,8 +25,8 @@ const DATOS_INICIALES = {
   cursos: [
     { id: "815204", nombre: "Medicina Interna I", creditos: 10, ciclo: "2026-2" },
     { id: "815212", nombre: "Tesis I", creditos: 2, ciclo: "2026-2" },
-    { id: "812812", nombre: "Informática Biomédica", creditos: 2, ciclo: "2026-2" },
-    { id: "815220", nombre: "Gerencia en Salud", creditos: 2, ciclo: "2026-2" },
+    { id: "812812", nombre: "Informática Biomédica", creditos: 2, ciclo: "2026-2", cicloMalla: "2028-2" },
+    { id: "815220", nombre: "Gerencia en Salud", creditos: 2, ciclo: "2026-2", cicloMalla: "2028-2" },
 
     { id: "815208", nombre: "Medicina Interna II", creditos: 10, ciclo: "verano-2027" },
 
@@ -76,6 +76,9 @@ const HISTORIAL = [
   { semestre: "2025-2", promedio: 15.7 },
   { semestre: "2026-1", promedio: 14.25 },
 ];
+
+// Ciclo de la malla de los cursos que Dalia adelantó (los llevó antes de lo que dice el plan).
+const CICLO_MALLA = { "812812": "2028-2", "815220": "2028-2" };
 
 // Campos nuevos que se agregan a los datos guardados de versiones anteriores.
 const VALORES_NUEVOS = {
