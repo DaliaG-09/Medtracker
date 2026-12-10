@@ -52,7 +52,8 @@ function resumen(extra = []) {
   let puntos = estado.base.promedio * estado.base.creditos;
   let creditos = estado.base.creditos;
   for (const c of estado.cursos) {
-    if (c.notaFinal != null) { puntos += c.notaFinal * c.creditos; creditos += c.creditos; }
+    // Las notas marcadas "enRecord" ya están dentro del promedio oficial: no se suman otra vez.
+    if (c.notaFinal != null && !c.enRecord) { puntos += c.notaFinal * c.creditos; creditos += c.creditos; }
   }
   for (const e of extra) { puntos += e.nota * e.creditos; creditos += e.creditos; }
   const restantes = estado.totalCreditos - creditos;
@@ -316,7 +317,7 @@ function resumenCursoHTML(c) {
   let html = "";
 
   if (c.notaFinal != null) {
-    return `<p class="mensaje">Cerraste el curso con <b>${f1(c.notaFinal)}</b>. Ya está sumado a tu promedio (${f2(R.promedio)}).</p>`;
+    return `<p class="mensaje">Cerraste el curso con <b>${f1(c.notaFinal)}</b>. ${c.enRecord ? "Ya está incluida en tu récord oficial." : `Ya está sumado a tu promedio (${f2(R.promedio)}).`}</p>`;
   }
 
   if (info.pesoTotal > 100.01) {
@@ -451,6 +452,7 @@ function resultadoSimHTML() {
   let creditos = estado.base.creditos;
   for (const c of estado.cursos) {
     const n = notaSimulada(c);
+    if (c.enRecord) { if (n != null) puntos += (n - c.notaFinal) * c.creditos; continue; }
     if (n != null) { puntos += n * c.creditos; creditos += c.creditos; }
   }
   const promedio = puntos / creditos;
@@ -534,6 +536,8 @@ function vistaAjustes() {
       <p class="ayuda" style="margin-top: 12px">El promedio y los créditos del récord son tu punto de partida. Si actualizas el récord con notas que ya registraste aquí, quita esas notas finales de la app para no contarlas dos veces.</p>
     </section>
 
+    ${seccionRecord()}
+
     <section class="tarjeta" style="margin-top: 20px">
       <h2 style="font-size: 22px; color: var(--vino-medio)">Tema</h2>
       <p class="ayuda" style="margin: 4px 0 12px">Cambia el look de toda la app.</p>
@@ -570,6 +574,27 @@ function vistaLogros() {
       <div id="vista-tarjeta"></div>
     </section>
   `;
+}
+
+function seccionRecord() {
+  const nuevas = estado.cursos.filter((c) => c.notaFinal != null && !c.enRecord);
+  const incluidas = estado.cursos.filter((c) => c.enRecord);
+  const R = resumen();
+  return `<section class="tarjeta tarjeta-record" style="margin-top: 20px">
+    <h2 style="font-size: 22px; color: var(--vino-medio)">Actualizar con mi récord oficial</h2>
+    <p class="ayuda" style="margin: 4px 0 12px">Cuando salgan tus notas en el intranet, copia aquí tu promedio ponderado y tus créditos aprobados. Así la app queda igual que la universidad.</p>
+    <form data-form="record" class="grupo">
+      <label class="campo">Promedio ponderado acumulado<input class="entrada" name="promedio" inputmode="decimal" placeholder="Ej. 14.90" required></label>
+      <label class="campo">Créditos aprobados<input class="entrada" name="creditos" inputmode="numeric" placeholder="Ej. ${R.creditos}" required></label>
+      ${nuevas.length ? `<fieldset class="campo cursos-record">
+        <legend>¿Qué notas ya aparecen en el intranet?</legend>
+        ${nuevas.map((c) => `<label class="check"><input type="checkbox" name="curso" value="${esc(c.id)}" checked> ${esc(c.nombre)} · ${f1(c.notaFinal)} <span>(${creditosTxt(c.creditos)})</span></label>`).join("")}
+        <p class="ayuda">Las marcadas ya no se suman aparte, porque vienen dentro del promedio oficial.</p>
+      </fieldset>` : ""}
+      <div class="campo" style="justify-content: flex-end"><button class="boton">Actualizar</button></div>
+    </form>
+    ${incluidas.length ? `<p class="ayuda" style="margin-top: 12px">Ya incluidas en el récord: ${incluidas.map((c) => esc(c.nombre)).join(", ")}.</p>` : ""}
+  </section>`;
 }
 
 /* ================= Diálogo de explicación ================= */
@@ -686,7 +711,9 @@ document.addEventListener("click", (ev) => {
       document.querySelector(`[data-ev="${curso.evaluaciones.length - 1}"][data-campo="${el.dataset.nombre ? "peso" : "nombre"}"]`)?.focus();
       break;
     case "quitar-ev": curso.evaluaciones.splice(Number(el.dataset.indice), 1); guardar(); render(); break;
-    case "quitar-final": curso.notaFinal = null; guardar(); render(); break;
+    case "quitar-final":
+      if (curso.enRecord && !confirm("Esta nota ya está en tu récord oficial. Si la quitas, actualiza también el promedio y los créditos del récord en Ajustes. ¿Quitarla?")) break;
+      curso.notaFinal = null; curso.enRecord = false; guardar(); render(); break;
     case "eliminar-curso":
       if (confirm(`¿Eliminar ${curso.nombre} de tu plan?`)) {
         estado.cursos = estado.cursos.filter((c) => c !== curso); guardar(); location.hash = "#plan";
@@ -753,7 +780,18 @@ document.addEventListener("submit", (ev) => {
   const datos = Object.fromEntries(new FormData(form));
   const { id } = ruta();
 
-  if (form.dataset.form === "examen") {
+  if (form.dataset.form === "record") {
+    const prom = num(datos.promedio), cr = Math.round(num(datos.creditos) ?? 0);
+    if (prom == null || prom <= 0 || prom > 20 || cr <= 0 || cr >= estado.totalCreditos + 1) { alert("Revisa los datos: el promedio va de 0 a 20 y los créditos deben ser los aprobados que dice el intranet."); return; }
+    const marcadas = new FormData(form).getAll("curso");
+    const antes = resumen().promedio;
+    for (const c of estado.cursos) if (marcadas.includes(c.id)) c.enRecord = true;
+    estado.base = { promedio: prom, creditos: cr };
+    guardar(); render(); premiar();
+    const ahora = resumen();
+    aviso(`Listo. Tu promedio ahora es <strong>${f2(ahora.promedio)}</strong>${Math.abs(ahora.promedio - antes) >= 0.005 ? ` (antes ${f2(antes)})` : ""}, igual que el intranet.`, dibujo("corazon", "#EC3E8C", "#FBCFE8", 40));
+    return;
+  } else if (form.dataset.form === "examen") {
     const c = cursoPorId(datos.curso), peso = num(datos.peso), nota = num(datos.nota);
     if (!c || peso == null || peso <= 0 || peso > 100) { alert("Revisa el peso: va de 1 a 100 %."); return; }
     if (nota != null && (nota < 0 || nota > 20)) { alert("La nota va de 0 a 20."); return; }

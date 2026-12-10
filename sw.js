@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin internet. Cambia VERSION al publicar cambios.
-const VERSION = "medtracker-v9";
+const VERSION = "medtracker-v10";
 const ARCHIVOS = ["./", "index.html", "css/styles.css", "js/data.js", "js/extras.js", "js/juegos.js", "js/app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
