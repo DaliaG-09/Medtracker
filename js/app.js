@@ -142,6 +142,70 @@ function botonAjustesCelular() {
   </a>`;
 }
 
+// Panel con encabezado de color (rosa o vino) y número opcional.
+function panel({ num, titulo, sub = "", color = "rosa", chips = "", cuerpo }) {
+  return `<section class="panel">
+    <div class="panel-cabeza ${color}">
+      ${num ? `<span class="panel-num">${num}</span>` : ""}
+      <div class="panel-titulos"><h2>${titulo}</h2>${sub ? `<p>${sub}</p>` : ""}</div>
+      ${chips ? `<div class="panel-chips">${chips}</div>` : ""}
+    </div>
+    <div class="panel-cuerpo">${cuerpo}</div>
+  </section>`;
+}
+
+function promedioDeCursos(cursos, notaDe = (c) => c.notaFinal) {
+  let p = 0, cr = 0;
+  for (const c of cursos) { const n = notaDe(c); if (n != null) { p += n * c.creditos; cr += c.creditos; } }
+  return { promedio: cr ? p / cr : null, creditos: cr, total: cursos.reduce((s, c) => s + c.creditos, 0) };
+}
+
+// Estado del curso para la tabla: texto, clase de color y lo que va en la columna de nota.
+function estadoTabla(c, R) {
+  if (c.notaFinal != null) {
+    return { chip: "Aprobado", clase: "ok", nota: `<span class="nota-tabla ${c.notaFinal < R.promedio - 0.004 ? "baja" : ""}">${f1(c.notaFinal)}</span>` };
+  }
+  const obj = objetivoDe(c, R.necesario);
+  const info = infoEvaluaciones(c, obj);
+  if (info.pesoEvaluado > 0) {
+    const falta = info.necesitaResto;
+    const txt = falta == null ? "" : falta <= 0 ? "¡asegurado!" : falta > 20 ? "ajusta la meta" : `necesitas ${f1(falta)}`;
+    return { chip: "En curso", clase: "curso", nota: `<span class="nota-detalle">llevas <b>${f1(info.llevas)}</b>${txt ? ` · ${txt}` : ""}</span>` };
+  }
+  return { chip: c.ciclo === estado.cicloActual ? "Te falta nota" : "Pendiente", clase: c.ciclo === estado.cicloActual ? "falta" : "", nota: `<span class="nota-detalle">meta <b>${f1(obj)}</b></span>` };
+}
+
+function tablaCursos(cursos, R, { columnaSilabo = false } = {}) {
+  const filas = cursos.map((c) => {
+    const e = estadoTabla(c, R);
+    const evs = c.evaluaciones.filter((x) => num(x.peso) != null);
+    const silabo = evs.length ? `${evs.length} evaluaci${evs.length === 1 ? "ón" : "ones"}` : "Sin evaluaciones aún";
+    return `<tr>
+      <th scope="row"><a href="#curso/${encodeURIComponent(c.id)}">${esc(c.nombre)}</a></th>
+      <td class="num-celda">${c.creditos}</td>
+      <td><span class="estado-chip ${e.clase}">${e.chip}</span>${columnaSilabo ? `<span class="silabo">${silabo}</span>` : ""}</td>
+      <td class="nota-celda">${e.nota}</td>
+      <td class="abrir-celda"><a class="abrir" href="#curso/${encodeURIComponent(c.id)}">Abrir</a></td>
+    </tr>`;
+  }).join("");
+  return `<div class="tabla-caja"><table class="tabla">
+    <thead><tr><th scope="col" style="width: 40%">Curso</th><th scope="col" style="width: 11%">Créditos</th><th scope="col" style="width: 22%">Estado</th><th scope="col" style="width: 17%">Nota</th><th scope="col" style="width: 10%"><span class="oculto-visual">Abrir</span></th></tr></thead>
+    <tbody>${filas}</tbody></table></div>`;
+}
+
+const LEYENDA = `<div class="leyenda">
+  <span>Cómo leer los colores:</span>
+  <span><i class="punto ok"></i>Aprobado</span>
+  <span><i class="punto curso"></i>En curso</span>
+  <span><i class="punto falta"></i>Te falta nota</span>
+  <span><b class="nota-tabla">16</b> sube o mantiene tu promedio · <b class="nota-tabla baja">13</b> lo baja</span>
+</div>`;
+
+function siguienteCiclo(id) {
+  const i = estado.ciclos.findIndex((ci) => ci.id === id);
+  return estado.ciclos[i + 1] ?? null;
+}
+
 function filaCurso(c, R) {
   const chip = chipCurso(c, R.necesario);
   const est = estadoCurso(c);
@@ -162,6 +226,9 @@ function vistaInicio() {
   const examenes = proximosExamenes();
   const animo = animoMascota(R, examenes);
   const diasInternado = diasHasta(estado.fechaInternado);
+  const promCiclo = promedioDeCursos(delCiclo);
+  const cicloCompleto = delCiclo.length > 0 && delCiclo.every((c) => c.notaFinal != null);
+  const sig = siguienteCiclo(estado.cicloActual);
 
   let textoNecesario;
   if (R.necesario == null) {
@@ -208,33 +275,40 @@ function vistaInicio() {
       </section>` : ""}
     </div>
 
-    <div class="fila-tarjetas fila-segunda">
-      <section class="tarjeta tarjeta-mascota" aria-label="Tu mascota">
-        <div class="mascota-caja">${mascotaSVG(animo)}</div>
-        <div class="burbuja"><p>${mensajeMascota(animo, R, examenes)}</p></div>
-        ${diasInternado != null && diasInternado > 0 ? `<p class="contador-internado"><b data-contar="${diasInternado}" data-dec="0">${diasInternado}</b> días para el internado</p>` : ""}
-      </section>
-      <section class="tarjeta tarjeta-examenes">
-        <h2>Próximos exámenes</h2>
-        ${examenes.length ? `<ul class="examenes">${examenes.slice(0, 4).map((x) => `<li>
-            <a href="#curso/${encodeURIComponent(x.curso.id)}"><span class="ex-nombre">${esc(x.ev.nombre || "Evaluación")}</span><span class="ex-curso">${esc(x.curso.nombre)} · ${esc(formatoFecha(x.ev.fecha))}</span></a>
-            <span class="ex-lado"><span class="ex-dias ${x.dias <= 3 ? "pronto" : ""}">${textoDias(x.dias)}</span>${textoNecesitaEv(x.curso, R)}</span>
-          </li>`).join("")}</ul>`
-          : `<p class="ayuda">Agrega tus exámenes con su peso y su fecha, y aquí verás la cuenta regresiva y cuánto necesitas en cada uno.</p>`}
-        <div class="acciones"><button class="boton boton-amarillo" data-accion="nuevo-examen">+ Agregar examen</button></div>
-      </section>
-    </div>
+    ${panel({
+      num: 1, titulo: `Este ciclo · ${esc(nombreCiclo(estado.cicloActual))}`, sub: "Tus cursos de ahora y cómo vas en cada uno", color: "rosa",
+      chips: delCiclo.length ? `<span class="chip-panel">${delCiclo.length} curso${delCiclo.length === 1 ? "" : "s"} · ${promCiclo.total} créditos</span>
+        <span class="chip-panel amarillo">${promCiclo.promedio == null ? "Sin notas aún" : `Promedio del ciclo: ${f2(promCiclo.promedio)}`}</span>` : "",
+      cuerpo: delCiclo.length
+        ? `${tablaCursos(delCiclo, R)}${LEYENDA}${cicloCompleto && sig ? `<div class="acciones"><button class="boton boton-vino" data-accion="ciclo-actual" data-id="${esc(sig.id)}">Ciclo completo: pasar a ${esc(sig.nombre)} →</button></div>` : ""}`
+        : `<p class="vacio">No hay cursos en el ciclo ${esc(nombreCiclo(estado.cicloActual))}. Agrégalos o muévelos desde <a href="#plan">Mi plan</a>.</p>`,
+    })}
 
-    <h2 class="subtitulo">Este ciclo</h2>
-    ${delCiclo.length
-      ? `<div class="lista-cursos">${delCiclo.map((c) => filaCurso(c, R)).join("")}</div>`
-      : `<p class="vacio">No hay cursos en el ciclo ${esc(nombreCiclo(estado.cicloActual))}. Agrégalos o muévelos desde <a href="#plan">Mi plan</a>.</p>`}
+    ${panel({
+      num: 2, titulo: "Lo que viene", sub: "Exámenes con fecha y cuenta regresiva", color: "vino",
+      cuerpo: `<div class="lo-que-viene">
+        <div class="examenes-caja">
+          ${examenes.length ? `<ul class="examenes">${examenes.slice(0, 4).map((x) => `<li>
+              <a href="#curso/${encodeURIComponent(x.curso.id)}"><span class="ex-nombre">${esc(x.ev.nombre || "Evaluación")}</span><span class="ex-curso">${esc(x.curso.nombre)} · ${esc(formatoFecha(x.ev.fecha))}</span></a>
+              <span class="ex-lado"><span class="ex-dias ${x.dias <= 3 ? "pronto" : ""}">${textoDias(x.dias)}</span>${textoNecesitaEv(x.curso, R)}</span>
+            </li>`).join("")}</ul>`
+            : `<div class="sin-examenes"><p><strong>Todavía no hay exámenes</strong></p><p class="ayuda">Agrega las evaluaciones de tus cursos con su peso y su fecha.</p></div>`}
+          <div class="acciones"><button class="boton boton-amarillo" data-accion="nuevo-examen">+ Agregar examen</button></div>
+        </div>
+        <div class="mascota-mini">
+          <div class="mascota-caja">${mascotaSVG(animo, 92)}</div>
+          <div>
+            <p class="mascota-texto">${mensajeMascota(animo, R, examenes)}</p>
+            ${diasInternado != null && diasInternado > 0 ? `<p class="contador-internado"><b data-contar="${diasInternado}" data-dec="0">${diasInternado}</b> días para el internado</p>` : ""}
+          </div>
+        </div>
+      </div>`,
+    })}
 
-    <section class="tarjeta tarjeta-grafico">
-      <h2>Tu camino, semestre a semestre</h2>
-      <p class="ayuda">Promedio de cada semestre. Los corazones rosados vienen de tu récord; los naranjas, de las notas que registres aquí.</p>
-      ${graficoSVG()}
-    </section>
+    ${panel({
+      num: 3, titulo: "Tu camino", sub: "Promedio de cada semestre: rosado del récord, naranja de lo que registras aquí", color: "rosa",
+      cuerpo: graficoSVG(),
+    })}
   `;
 }
 
@@ -292,21 +366,56 @@ function vistaPlan() {
   `;
 }
 
-function vistaCursos() {
+let verTodosProximos = false;
+
+function vistaCursos(pestana) {
   const R = resumen();
-  const enCurso = estado.cursos.filter((c) => estadoCurso(c) === "curso");
-  const aprobados = estado.cursos.filter((c) => estadoCurso(c) === "aprobado");
-  const proximos = estado.cursos.filter((c) => estadoCurso(c) === "pendiente");
-  const bloque = (titulo, lista, vacio) => `<h2 class="subtitulo">${titulo}</h2>
-    ${lista.length ? `<div class="lista-cursos">${lista.map((c) => filaCurso(c, R)).join("")}</div>` : `<p class="vacio">${vacio}</p>`}`;
+  const idxActual = estado.ciclos.findIndex((ci) => ci.id === estado.cicloActual);
+  const delCiclo = estado.cursos.filter((c) => c.ciclo === estado.cicloActual);
+  const pendientesCiclo = delCiclo.filter((c) => c.notaFinal == null);
+  const futuros = estado.ciclos.filter((ci, i) => i > idxActual && estado.cursos.some((c) => c.ciclo === ci.id && c.notaFinal == null));
+  const aprobados = estado.cursos.filter((c) => c.notaFinal != null);
+  const nProximos = futuros.reduce((s, ci) => s + estado.cursos.filter((c) => c.ciclo === ci.id && c.notaFinal == null).length, 0);
+  const activa = ["ciclo", "proximos", "aprobados"].includes(pestana) ? pestana : (pendientesCiclo.length ? "ciclo" : "proximos");
+  const colores = ["rosa", "vino"];
+
+  let cuerpo = "";
+  if (activa === "ciclo") {
+    const p = promedioDeCursos(delCiclo);
+    cuerpo = delCiclo.length ? panel({ titulo: esc(nombreCiclo(estado.cicloActual)), color: "rosa",
+      chips: `<span class="chip-panel">${delCiclo.length} cursos · ${p.total} créditos</span>${p.promedio != null ? `<span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>` : ""}`,
+      cuerpo: tablaCursos(delCiclo, R, { columnaSilabo: true }) + LEYENDA })
+      : `<p class="vacio">No hay cursos en el ciclo actual.</p>`;
+  } else if (activa === "proximos") {
+    const visibles = verTodosProximos ? futuros : futuros.slice(0, 2);
+    cuerpo = visibles.map((ci, k) => {
+      const cs = estado.cursos.filter((c) => c.ciclo === ci.id && c.notaFinal == null);
+      return panel({ titulo: esc(ci.nombre), color: colores[k % 2],
+        chips: `<span class="chip-panel">${cs.length} curso${cs.length === 1 ? "" : "s"} · ${cs.reduce((t, c) => t + c.creditos, 0)} créditos${k === 0 ? " · siguiente ciclo" : ""}</span>`,
+        cuerpo: tablaCursos(cs, R, { columnaSilabo: true }) });
+    }).join("") || `<p class="vacio">No quedan cursos pendientes.</p>`;
+    if (futuros.length > 2) cuerpo += `<div class="acciones centrado"><button class="boton boton-claro" data-accion="ver-proximos">${verTodosProximos ? "Ver solo los dos siguientes" : `Ver los ciclos siguientes (${esc(futuros[2].nombre)} al ${esc(futuros[futuros.length - 1].nombre.includes("Internado") ? "internado" : futuros[futuros.length - 1].nombre)})`}</button></div>`;
+  } else {
+    const ciclosAprob = estado.ciclos.filter((ci) => aprobados.some((c) => c.ciclo === ci.id));
+    cuerpo = ciclosAprob.map((ci, k) => {
+      const cs = aprobados.filter((c) => c.ciclo === ci.id);
+      const p = promedioDeCursos(cs);
+      return panel({ titulo: esc(ci.nombre), color: colores[k % 2],
+        chips: `<span class="chip-panel">${cs.length} curso${cs.length === 1 ? "" : "s"}</span><span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>`,
+        cuerpo: tablaCursos(cs, R) });
+    }).join("") || `<p class="vacio">Cuando registres la nota final de un curso, aparecerá aquí.</p>`;
+  }
+
+  const pest = (id, txt, n) => `<a role="tab" href="#cursos/${id}" aria-selected="${activa === id}" class="pestana ${activa === id ? "activa" : ""}">${txt} <span>${n}</span></a>`;
   return `
     <div class="encabezado">
-      <div><p class="saludo">Toca uno para poner tus notas</p><h1 class="titulo-pagina">Cursos</h1></div>
+      <div><p class="saludo">Toca un curso para poner sus evaluaciones y notas</p><h1 class="titulo-pagina">Cursos</h1></div>
       ${botonAjustesCelular()}
     </div>
-    ${bloque("En curso", enCurso, "No hay cursos en el ciclo actual.")}
-    ${bloque("Aprobados en la app", aprobados, "Cuando registres la nota final de un curso, aparecerá aquí.")}
-    ${bloque("Próximos", proximos, "No quedan cursos pendientes.")}
+    <div class="pestanas" role="tablist" aria-label="Filtrar cursos">
+      ${pest("ciclo", "Este ciclo", delCiclo.length)}${pest("proximos", "Próximos", nProximos)}${pest("aprobados", "Aprobados", aprobados.length)}
+    </div>
+    ${cuerpo}
   `;
 }
 
@@ -441,9 +550,29 @@ function notaSimulada(c) {
   return n != null ? limitar(n, 0, 20) : c.notaFinal;
 }
 
-function ciclosDelSimulador() {
+let simCiclos = null; // ciclos elegidos en el simulador
+
+function cicloCompletoId(id) {
+  const cs = estado.cursos.filter((c) => c.ciclo === id);
+  return cs.length > 0 && cs.every((c) => c.notaFinal != null);
+}
+
+// Por defecto: los dos primeros ciclos (desde el actual) que todavía tienen cursos sin nota.
+function ciclosPorDefecto() {
   const desde = Math.max(0, estado.ciclos.findIndex((ci) => ci.id === estado.cicloActual));
-  return estado.ciclos.slice(desde).filter((ci) => estado.cursos.some((c) => c.ciclo === ci.id)).slice(0, 3);
+  return estado.ciclos.slice(desde).filter((ci) => estado.cursos.some((c) => c.ciclo === ci.id && c.notaFinal == null)).slice(0, 2).map((ci) => ci.id);
+}
+
+function ciclosDelSimulador() {
+  if (!simCiclos) simCiclos = ciclosPorDefecto();
+  return estado.ciclos.filter((ci) => simCiclos.includes(ci.id));
+}
+
+function actualizarPromCiclos() {
+  document.querySelectorAll("[data-prom-ciclo]").forEach((el) => {
+    const p = promedioDeCursos(estado.cursos.filter((c) => c.ciclo === el.dataset.promCiclo), notaSimulada);
+    el.textContent = p.promedio == null ? "Sin notas" : `Promedio del ciclo: ${f2(p.promedio)}`;
+  });
 }
 
 function resultadoSimHTML() {
@@ -486,30 +615,43 @@ function resultadoSimHTML() {
 }
 
 function vistaSimular() {
-  const bloques = ciclosDelSimulador().map((ci) => `
-    <h3 style="font-size: 18px; color: var(--vino-medio); margin-top: 16px">${esc(ci.nombre)}</h3>
-    ${estado.cursos.filter((c) => c.ciclo === ci.id).map((c) => {
+  const elegidos = ciclosDelSimulador();
+  const chips = estado.ciclos.filter((ci) => estado.cursos.some((c) => c.ciclo === ci.id)).map((ci) => {
+    const on = simCiclos.includes(ci.id), completo = cicloCompletoId(ci.id);
+    return `<button class="chip-ciclo ${on ? "activo" : ""} ${completo ? "completo" : ""}" data-accion="sim-ciclo" data-id="${esc(ci.id)}" aria-pressed="${on}">${esc(ci.nombre.includes("Internado") ? "Internado" : ci.nombre)}${completo ? " · completo" : ""}</button>`;
+  }).join("");
+
+  const bloques = elegidos.map((ci, k) => {
+    const cs = estado.cursos.filter((c) => c.ciclo === ci.id);
+    const p = promedioDeCursos(cs, notaSimulada);
+    const filas = cs.map((c) => {
       const registrada = c.notaFinal != null;
       const valor = simulacion[c.id] ?? (registrada ? String(c.notaFinal) : "");
       return `<div class="sim-fila">
         <label for="sim-${esc(c.id)}">${esc(c.nombre)}<span class="detalle">${creditosTxt(c.creditos)}${registrada ? ` · nota registrada: ${f1(c.notaFinal)}` : ""}</span></label>
         <input class="entrada ${registrada ? "registrada" : ""}" id="sim-${esc(c.id)}" data-sim="${esc(c.id)}" inputmode="decimal" placeholder="${registrada ? esc(f1(c.notaFinal)) : "Nota"}" value="${esc(valor)}">
       </div>`;
-    }).join("")}`).join("");
+    }).join("");
+    return panel({ titulo: esc(ci.nombre), color: ["rosa", "vino"][k % 2],
+      chips: `<span class="chip-panel amarillo" data-prom-ciclo="${esc(ci.id)}">${p.promedio == null ? "Sin notas" : `Promedio del ciclo: ${f2(p.promedio)}`}</span>`,
+      cuerpo: `<div class="sim-grilla">${filas}</div>` });
+  }).join("");
 
   return `
     <div class="encabezado">
       <div><p class="saludo">Prueba notas antes de que lleguen</p><h1 class="titulo-pagina">Simular</h1></div>
       ${botonAjustesCelular()}
     </div>
-    <div class="fila-tarjetas" style="margin-top: 32px">
-      <section class="tarjeta tarjeta-principal">
-        <h2 style="font-size: 22px; color: var(--vino-medio)">¿Qué pasa si saco…?</h2>
-        <p class="ayuda" style="margin-top: 4px">Las notas que ya registraste aparecen puestas; puedes cambiarlas para probar. Nada de esto se guarda en tu promedio.</p>
-        ${bloques || `<p class="vacio">No tienes cursos por simular.</p>`}
+    <section class="elegir-ciclos">
+      <p><strong>¿Qué ciclos quieres simular?</strong> <span>Puedes elegir uno o varios.</span></p>
+      <div class="chips-ciclos">${chips}</div>
+    </section>
+    <div class="sim-cuerpo">
+      <div class="sim-izquierda">
+        ${bloques || `<p class="vacio">Elige al menos un ciclo arriba para probar notas.</p>`}
         <div class="acciones"><button class="boton boton-claro" data-accion="limpiar-sim">Borrar notas de prueba</button></div>
-      </section>
-      <section class="tarjeta tarjeta-lado">
+      </div>
+      <section class="tarjeta tarjeta-resultado">
         <h2>Resultado</h2>
         <div id="resultado-sim" style="margin-top: 12px">${resultadoSimHTML()}</div>
       </section>
@@ -651,7 +793,7 @@ function ruta() {
 
 function render() {
   const { nombre, id } = ruta();
-  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: vistaCursos, simular: vistaSimular, ajustes: vistaAjustes, logros: vistaLogros, jugar: () => vistaJugar(id) };
+  const vistas = { inicio: vistaInicio, plan: vistaPlan, cursos: () => vistaCursos(id), simular: vistaSimular, ajustes: vistaAjustes, logros: vistaLogros, jugar: () => vistaJugar(id) };
   if (nombre !== "jugar") pararJuego();
   aplicarTema();
   const pagina = document.getElementById("pagina");
@@ -693,6 +835,14 @@ document.addEventListener("click", (ev) => {
       break;
     case "explicar": explicar(); break;
     case "nuevo-examen": abrirNuevoExamen(); break;
+    case "ver-proximos": verTodosProximos = !verTodosProximos; render(); break;
+    case "sim-ciclo": {
+      ciclosDelSimulador();
+      const cid = el.dataset.id;
+      simCiclos = simCiclos.includes(cid) ? simCiclos.filter((x) => x !== cid) : [...simCiclos, cid];
+      render();
+      break;
+    }
     case "pantalla-completa": {
       const el2 = document.getElementById("pantalla-juego");
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -705,7 +855,7 @@ document.addEventListener("click", (ev) => {
       compartirTarjeta().finally(() => { el.disabled = false; el.textContent = "Crear otra vez"; });
       break;
     case "meta": estado.meta = Number(el.dataset.valor); guardar(); render(); break;
-    case "ciclo-actual": estado.cicloActual = el.dataset.id; guardar(); render(); break;
+    case "ciclo-actual": estado.cicloActual = el.dataset.id; simCiclos = null; guardar(); render(); break;
     case "agregar-ev":
       curso.evaluaciones.push({ nombre: el.dataset.nombre || "", peso: null, nota: null, fecha: "" }); guardar(); render();
       document.querySelector(`[data-ev="${curso.evaluaciones.length - 1}"][data-campo="${el.dataset.nombre ? "peso" : "nombre"}"]`)?.focus();
@@ -756,6 +906,7 @@ document.addEventListener("input", (ev) => {
     actualizarChips(curso);
   } else if (el.dataset.sim !== undefined) {
     simulacion[el.dataset.sim] = el.value;
+    actualizarPromCiclos();
     if (!estado.usoSimulador) { estado.usoSimulador = true; guardar(); }
     document.getElementById("resultado-sim").innerHTML = resultadoSimHTML();
   }

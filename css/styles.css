@@ -426,3 +426,81 @@ body[data-tema="noche"] {
 .check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-weight: 800; }
 .check input { width: 20px; height: 20px; accent-color: var(--rosa); }
 .check span { font-weight: 700; font-size: 13px; }
+
+/* ================= Paneles numerados ================= */
+.panel { margin-top: 28px; background: var(--crema); border-radius: 30px; overflow: hidden; }
+.panel-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px 24px; background: var(--rosa); color: #fff; }
+.panel-cabeza.vino { background: var(--vino); color: var(--rosa-claro); }
+.panel-cabeza.vino h2 { color: var(--amarillo); }
+.panel-num { width: 40px; height: 40px; border-radius: 20px; background: var(--amarillo); color: var(--vino); display: inline-flex; align-items: center; justify-content: center; font-family: var(--titulo); font-size: 20px; flex-shrink: 0; }
+.panel-cabeza.vino .panel-num { background: var(--rosa); color: #fff; }
+.panel-titulos { flex: 1 1 220px; min-width: 0; }
+.panel-titulos h2 { font-size: 24px; line-height: 1.15; color: #fff; }
+.panel-titulos p { font-size: 14px; font-weight: 700; margin-top: 2px; }
+.panel-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-panel { padding: 7px 14px; border-radius: 999px; background: var(--crema); color: var(--vino); font-weight: 900; font-size: 14px; white-space: nowrap; }
+.chip-panel.amarillo { background: var(--amarillo); }
+.panel-cuerpo { padding: 14px 24px 22px; }
+.panel .grafico-caja { margin-top: 0; }
+
+/* Tabla de cursos */
+.tabla-caja { overflow-x: auto; }
+.tabla { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 15px; }
+.tabla th, .tabla td { padding: 13px 14px; border-bottom: 2px solid #FBE3EA; text-align: left; vertical-align: middle; }
+.tabla thead th { border-bottom: 2px solid var(--rosa-medio); font-size: 12px; font-weight: 900; color: var(--vino-medio); text-transform: uppercase; letter-spacing: 0.05em; }
+.tabla tbody tr:last-child th, .tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla tbody th a { color: var(--vino); font-weight: 900; text-decoration: none; }
+.tabla tbody th a:hover { text-decoration: underline; }
+.num-celda { font-weight: 800; }
+.estado-chip { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--rosa-claro); font-weight: 900; font-size: 13px; white-space: nowrap; }
+.estado-chip.ok { background: #DCFCE7; color: #14532D; }
+.estado-chip.curso { background: var(--amarillo); color: var(--vino); }
+.estado-chip.falta { background: var(--rosa); color: #fff; }
+.silabo { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; }
+.nota-tabla { font-family: var(--titulo); font-weight: 400; font-size: 22px; color: var(--rosa-fuerte); }
+.nota-tabla.baja { color: var(--naranja-oscuro); }
+.nota-detalle { font-size: 13px; font-weight: 800; }
+.nota-detalle b { font-family: var(--titulo); font-weight: 400; font-size: 18px; color: var(--rosa-fuerte); }
+.abrir-celda { text-align: right !important; }
+.abrir { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--amarillo); color: var(--vino); font-weight: 900; text-decoration: none; white-space: nowrap; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font-size: 13px; font-weight: 800; align-items: center; }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda .nota-tabla { font-size: 16px; }
+.punto { width: 14px; height: 14px; border-radius: 7px; display: inline-block; }
+.punto.ok { background: #DCFCE7; border: 2px solid #22A06B; } .punto.curso { background: var(--amarillo); } .punto.falta { background: var(--rosa); }
+.centrado { justify-content: center; }
+
+/* Lo que viene */
+.lo-que-viene { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.examenes-caja { flex: 3 1 340px; min-width: 0; }
+.examenes-caja .examenes li { background: #fff; }
+.sin-examenes { padding: 14px 16px; border-radius: 18px; background: #fff; border: 2px dashed var(--rosa-medio); }
+.mascota-mini { flex: 2 1 260px; display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 22px; background: var(--rosa-claro); }
+.mascota-texto { font-weight: 800; font-size: 14px; line-height: 1.4; }
+.mascota-mini .contador-internado { margin-top: 8px; }
+
+/* Pestañas de cursos */
+.pestanas { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; background: var(--vino); margin-top: 26px; }
+.pestana { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 999px; color: var(--rosa-claro); font-weight: 800; font-size: 15px; text-decoration: none; }
+.pestana span { opacity: 0.8; }
+.pestana.activa { background: var(--amarillo); color: var(--vino); font-weight: 900; }
+.pestana.activa span { opacity: 1; }
+.pestanas + .panel { margin-top: 20px; }
+
+/* Simulador */
+.elegir-ciclos { margin-top: 26px; padding: 18px 22px; border-radius: 26px; background: var(--vino); color: var(--rosa-claro); }
+.elegir-ciclos p { margin-bottom: 12px; font-size: 16px; }
+.elegir-ciclos p span { font-size: 14px; font-weight: 700; color: #FBCFE8; }
+.chips-ciclos { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-ciclo { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 2px solid #8A1240; background: transparent; color: var(--rosa-claro); font-weight: 800; font-size: 14px; cursor: pointer; }
+.chip-ciclo.completo { border-color: #86EFAC; color: #BBF7D0; }
+.chip-ciclo.activo { background: var(--amarillo); border-color: var(--amarillo); color: var(--vino); font-weight: 900; }
+.sim-cuerpo { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.sim-izquierda { flex: 3 1 420px; min-width: 0; }
+.sim-izquierda .panel:first-child { margin-top: 22px; }
+.sim-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); column-gap: 28px; }
+.sim-grilla .sim-fila:first-child { border-top: 0; }
+.tarjeta-resultado { flex: 2 1 300px; min-width: 0; margin-top: 22px; border: 3px solid var(--rosa); box-shadow: 0 8px 0 var(--naranja-oscuro); }
+.tarjeta-resultado h2 { font-size: 24px; color: var(--vino-medio); }
+@media (min-width: 900px) { .tarjeta-resultado { position: sticky; top: 20px; } }
+@media (max-width: 899px) { .panel-cabeza { padding: 14px 16px; } .panel-cuerpo { padding: 12px 14px 18px; } .panel-titulos h2 { font-size: 21px; } }
