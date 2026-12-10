@@ -201,6 +201,21 @@ const LEYENDA = `<div class="leyenda">
   <span><b class="nota-tabla">16</b> sube o mantiene tu promedio · <b class="nota-tabla baja">13</b> lo baja</span>
 </div>`;
 
+function cicloAnterior(id) {
+  const i = estado.ciclos.findIndex((ci) => ci.id === id);
+  return i > 0 ? estado.ciclos[i - 1] : null;
+}
+
+// Flechas para cambiar el ciclo actual hacia atrás o adelante.
+function navCiclo() {
+  const ant = cicloAnterior(estado.cicloActual), sig = siguienteCiclo(estado.cicloActual);
+  const corto = (ci) => esc(ci.nombre.includes("Internado") ? "Internado" : ci.nombre);
+  return `<div class="nav-ciclo">
+    ${ant ? `<button class="nav-ciclo-btn" data-accion="ciclo-actual" data-id="${esc(ant.id)}" aria-label="Volver al ciclo ${corto(ant)}">‹ ${corto(ant)}</button>` : ""}
+    ${sig ? `<button class="nav-ciclo-btn" data-accion="ciclo-actual" data-id="${esc(sig.id)}" aria-label="Pasar al ciclo ${corto(sig)}">${corto(sig)} ›</button>` : ""}
+  </div>`;
+}
+
 function siguienteCiclo(id) {
   const i = estado.ciclos.findIndex((ci) => ci.id === id);
   return estado.ciclos[i + 1] ?? null;
@@ -277,8 +292,8 @@ function vistaInicio() {
 
     ${panel({
       num: 1, titulo: `Este ciclo · ${esc(nombreCiclo(estado.cicloActual))}`, sub: "Tus cursos de ahora y cómo vas en cada uno", color: "rosa",
-      chips: delCiclo.length ? `<span class="chip-panel">${delCiclo.length} curso${delCiclo.length === 1 ? "" : "s"} · ${promCiclo.total} créditos</span>
-        <span class="chip-panel amarillo">${promCiclo.promedio == null ? "Sin notas aún" : `Promedio del ciclo: ${f2(promCiclo.promedio)}`}</span>` : "",
+      chips: `${delCiclo.length ? `<span class="chip-panel">${delCiclo.length} curso${delCiclo.length === 1 ? "" : "s"} · ${promCiclo.total} créditos</span>
+        <span class="chip-panel amarillo">${promCiclo.promedio == null ? "Sin notas aún" : `Promedio del ciclo: ${f2(promCiclo.promedio)}`}</span>` : ""}${navCiclo()}`,
       cuerpo: delCiclo.length
         ? `${tablaCursos(delCiclo, R)}${LEYENDA}${cicloCompleto && sig ? `<div class="acciones"><button class="boton boton-vino" data-accion="ciclo-actual" data-id="${esc(sig.id)}">Ciclo completo: pasar a ${esc(sig.nombre)} →</button></div>` : ""}`
         : `<p class="vacio">No hay cursos en el ciclo ${esc(nombreCiclo(estado.cicloActual))}. Agrégalos o muévelos desde <a href="#plan">Mi plan</a>.</p>`,
@@ -383,7 +398,7 @@ function vistaCursos(pestana) {
   if (activa === "ciclo") {
     const p = promedioDeCursos(delCiclo);
     cuerpo = delCiclo.length ? panel({ titulo: esc(nombreCiclo(estado.cicloActual)), color: "rosa",
-      chips: `<span class="chip-panel">${delCiclo.length} cursos · ${p.total} créditos</span>${p.promedio != null ? `<span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>` : ""}`,
+      chips: `<span class="chip-panel">${delCiclo.length} cursos · ${p.total} créditos</span>${p.promedio != null ? `<span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>` : ""}${navCiclo()}`,
       cuerpo: tablaCursos(delCiclo, R, { columnaSilabo: true }) + LEYENDA })
       : `<p class="vacio">No hay cursos en el ciclo actual.</p>`;
   } else if (activa === "proximos") {

@@ -504,3 +504,10 @@ body[data-tema="noche"] {
 .tarjeta-resultado h2 { font-size: 24px; color: var(--vino-medio); }
 @media (min-width: 900px) { .tarjeta-resultado { position: sticky; top: 20px; } }
 @media (max-width: 899px) { .panel-cabeza { padding: 14px 16px; } .panel-cuerpo { padding: 12px 14px 18px; } .panel-titulos h2 { font-size: 21px; } }
+
+/* Cambiar de ciclo */
+.nav-ciclo { display: flex; gap: 6px; }
+.nav-ciclo-btn { min-height: 40px; padding: 7px 14px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.75); background: rgba(94, 11, 43, 0.28); color: #fff; font-weight: 900; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.nav-ciclo-btn:hover { background: var(--vino); }
+.lateral-ciclo { display: block; text-decoration: none; }
+.lateral-ciclo:hover { background: #8A1240; }
