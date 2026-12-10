@@ -197,7 +197,7 @@ function graficoSVG() {
     ${guias.join("")}
     <path d="${area}" fill="#FBD3DF" opacity="0.7"></path>
     <line x1="${izq}" x2="${W - der}" y1="${y(estado.meta)}" y2="${y(estado.meta)}" stroke="#F7931E" stroke-width="2.5" stroke-dasharray="7 6"></line>
-    <rect x="${izq + 4}" y="${y(estado.meta) + 4}" width="62" height="17" rx="8" fill="#FFF6F0"></rect><text x="${izq + 10}" y="${y(estado.meta) + 16}" font-size="11" font-weight="900" fill="#C2410C">meta ${f1(estado.meta)}</text>
+    <line x1="${W - der - 96}" x2="${W - der - 74}" y1="10" y2="10" stroke="#F7931E" stroke-width="2.5" stroke-dasharray="6 4"></line><text x="${W - der - 68}" y="14" font-size="11" font-weight="900" fill="#C2410C">tu meta ${f1(estado.meta)}</text>
     <path d="${linea}" fill="none" stroke="#EC3E8C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
     ${corazones}
   </svg></div>`;

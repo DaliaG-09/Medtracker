@@ -519,3 +519,21 @@ body[data-tema="noche"] {
 .fila-adelantada .nota-tabla { color: #6D28D9; }
 .nota-adelantados { margin-top: 8px; color: #5B21B6; }
 .adelantado-plan a { color: #5B21B6 !important; }
+
+/* Menos oscuro: encabezado claro y barra de ciclos clara */
+.panel-cabeza.claro { background: var(--rosa-claro); color: var(--vino); border-bottom: 3px solid var(--rosa-medio); }
+.panel-cabeza.claro h2 { color: var(--rosa-fuerte); }
+.panel-cabeza.claro .panel-num { background: var(--rosa); color: #fff; }
+.panel-cabeza.claro .chip-panel { background: #fff; }
+.panel-cabeza.claro .chip-panel.amarillo { background: var(--amarillo); }
+.panel-cabeza.claro .nav-ciclo-btn { border-color: var(--rosa); background: #fff; color: var(--vino-medio); }
+.panel-cabeza.claro .nav-ciclo-btn:hover { background: var(--rosa); color: #fff; }
+.elegir-ciclos { background: var(--crema); color: var(--vino); border: 3px solid var(--rosa); box-shadow: 0 6px 0 var(--naranja-oscuro); }
+.elegir-ciclos p span { color: var(--vino-medio); }
+.chip-ciclo { border-color: var(--rosa-medio); background: #fff; color: var(--vino); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.chip-ciclo small { font-size: 12px; font-weight: 800; opacity: 0.85; }
+.chip-ciclo.completo { border-color: #22A06B; color: #14532D; background: #F0FDF4; }
+.chip-ciclo.activo { background: var(--rosa); border-color: var(--rosa); color: #fff; }
+.chip-ciclo.activo small { opacity: 1; }
+.chip-ciclo.todos { border-style: dashed; }
+.elegir-ciclos + .panel { margin-top: 24px; }

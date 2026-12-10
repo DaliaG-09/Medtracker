@@ -194,7 +194,7 @@ function tablaCursos(cursos, R, { columnaSilabo = false, cicloId = null } = {}) 
     return `<tr>
       <th scope="row"><a href="#curso/${encodeURIComponent(c.id)}">${esc(c.nombre)}</a>${c.cicloMalla && c.cicloMalla !== c.ciclo ? `<span class="etiqueta-malla">Adelantado: en la malla es de ${esc(nombreCiclo(c.cicloMalla))}</span>` : ""}</th>
       <td class="num-celda">${c.creditos}</td>
-      <td><span class="estado-chip ${e.clase}">${e.chip}</span>${columnaSilabo ? `<span class="silabo">${silabo}</span>` : ""}</td>
+      <td><span class="estado-chip ${e.clase}">${e.chip}</span>${columnaSilabo && c.notaFinal == null ? `<span class="silabo">${silabo}</span>` : ""}</td>
       <td class="nota-celda">${e.nota}</td>
       <td class="abrir-celda"><a class="abrir" href="#curso/${encodeURIComponent(c.id)}">Abrir</a></td>
     </tr>`;
@@ -311,7 +311,7 @@ function vistaInicio() {
     })}
 
     ${panel({
-      num: 2, titulo: "Lo que viene", sub: "Exámenes con fecha y cuenta regresiva", color: "vino",
+      num: 2, titulo: "Lo que viene", sub: "Exámenes con fecha y cuenta regresiva", color: "claro",
       cuerpo: `<div class="lo-que-viene">
         <div class="examenes-caja">
           ${examenes.length ? `<ul class="examenes">${examenes.slice(0, 4).map((x) => `<li>
@@ -396,55 +396,53 @@ function vistaPlan() {
   `;
 }
 
-let verTodosProximos = false;
+function nombreCorto(ci) { return ci.nombre.includes("Internado") ? "Internado" : ci.nombre; }
 
-function vistaCursos(pestana) {
+function vistaCursos(elegido) {
   const R = resumen();
-  const idxActual = estado.ciclos.findIndex((ci) => ci.id === estado.cicloActual);
-  const delCiclo = estado.cursos.filter((c) => c.ciclo === estado.cicloActual);
-  const pendientesCiclo = delCiclo.filter((c) => c.notaFinal == null);
-  const futuros = estado.ciclos.filter((ci, i) => i > idxActual && estado.cursos.some((c) => c.ciclo === ci.id && c.notaFinal == null));
+  const ciclos = estado.ciclos.filter((ci) => estado.cursos.some((c) => c.ciclo === ci.id));
   const aprobados = estado.cursos.filter((c) => c.notaFinal != null);
-  const nProximos = futuros.reduce((s, ci) => s + estado.cursos.filter((c) => c.ciclo === ci.id && c.notaFinal == null).length, 0);
-  const activa = ["ciclo", "proximos", "aprobados"].includes(pestana) ? pestana : (pendientesCiclo.length ? "ciclo" : "proximos");
-  const colores = ["rosa", "vino"];
+  const sel = elegido === "aprobados" ? "aprobados" : (ciclos.find((ci) => ci.id === elegido)?.id ?? estado.cicloActual);
+  const idxActual = estado.ciclos.findIndex((ci) => ci.id === estado.cicloActual);
 
-  let cuerpo = "";
-  if (activa === "ciclo") {
-    const p = promedioDeCursos(delCiclo);
-    cuerpo = delCiclo.length ? panel({ titulo: esc(nombreCiclo(estado.cicloActual)), color: "rosa",
-      chips: `<span class="chip-panel">${delCiclo.length} cursos · ${p.total} créditos</span>${p.promedio != null ? `<span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>` : ""}${navCiclo()}`,
-      cuerpo: tablaCursos(delCiclo, R, { columnaSilabo: true, cicloId: estado.cicloActual }) + LEYENDA })
-      : `<p class="vacio">No hay cursos en el ciclo actual.</p>`;
-  } else if (activa === "proximos") {
-    const visibles = verTodosProximos ? futuros : futuros.slice(0, 2);
-    cuerpo = visibles.map((ci, k) => {
-      const cs = estado.cursos.filter((c) => c.ciclo === ci.id && c.notaFinal == null);
-      return panel({ titulo: esc(ci.nombre), color: colores[k % 2],
-        chips: `<span class="chip-panel">${cs.length} curso${cs.length === 1 ? "" : "s"} · ${cs.reduce((t, c) => t + c.creditos, 0)} créditos${k === 0 ? " · siguiente ciclo" : ""}</span>`,
-        cuerpo: tablaCursos(cs, R, { columnaSilabo: true, cicloId: ci.id }) });
-    }).join("") || `<p class="vacio">No quedan cursos pendientes.</p>`;
-    if (futuros.length > 2) cuerpo += `<div class="acciones centrado"><button class="boton boton-claro" data-accion="ver-proximos">${verTodosProximos ? "Ver solo los dos siguientes" : `Ver los ciclos siguientes (${esc(futuros[2].nombre)} al ${esc(futuros[futuros.length - 1].nombre.includes("Internado") ? "internado" : futuros[futuros.length - 1].nombre)})`}</button></div>`;
+  const chips = ciclos.map((ci) => {
+    const n = estado.cursos.filter((c) => c.ciclo === ci.id).length;
+    const actual = ci.id === estado.cicloActual, completo = cicloCompletoId(ci.id);
+    return `<a href="#cursos/${encodeURIComponent(ci.id)}" class="chip-ciclo ${sel === ci.id ? "activo" : ""} ${completo ? "completo" : ""}" aria-current="${sel === ci.id ? "true" : "false"}">
+      ${esc(nombreCorto(ci))}${actual ? ` <small>actual</small>` : ""}${completo ? ` <small>✓ completo</small>` : ` <small>${n} curso${n === 1 ? "" : "s"}</small>`}</a>`;
+  }).join("") + `<a href="#cursos/aprobados" class="chip-ciclo todos ${sel === "aprobados" ? "activo" : ""}">Todos mis aprobados <small>${aprobados.length}</small></a>`;
+
+  let cuerpo;
+  if (sel === "aprobados") {
+    const p = promedioDeCursos(aprobados);
+    cuerpo = aprobados.length ? panel({ titulo: "Todos mis aprobados", sub: "Las notas finales que registraste en la app", color: "rosa",
+      chips: `<span class="chip-panel">${aprobados.length} cursos</span><span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>`,
+      cuerpo: tablaCursos(aprobados, R) + LEYENDA })
+      : `<p class="vacio">Cuando registres la nota final de un curso, aparecerá aquí.</p>`;
   } else {
-    const ciclosAprob = estado.ciclos.filter((ci) => aprobados.some((c) => c.ciclo === ci.id));
-    cuerpo = ciclosAprob.map((ci, k) => {
-      const cs = aprobados.filter((c) => c.ciclo === ci.id);
-      const p = promedioDeCursos(cs);
-      return panel({ titulo: esc(ci.nombre), color: colores[k % 2],
-        chips: `<span class="chip-panel">${cs.length} curso${cs.length === 1 ? "" : "s"}</span><span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>`,
-        cuerpo: tablaCursos(cs, R) });
-    }).join("") || `<p class="vacio">Cuando registres la nota final de un curso, aparecerá aquí.</p>`;
+    const ci = cicloPorId(sel);
+    const cs = estado.cursos.filter((c) => c.ciclo === sel);
+    const p = promedioDeCursos(cs);
+    const idx = estado.ciclos.findIndex((x) => x.id === sel);
+    const que = sel === estado.cicloActual ? "tu ciclo actual" : idx < idxActual ? "ciclo anterior" : idx === idxActual + 1 ? "tu siguiente ciclo" : "más adelante";
+    const sig = siguienteCiclo(sel);
+    const accion = sel === estado.cicloActual
+      ? (cicloCompletoId(sel) && sig ? `<div class="acciones"><button class="boton boton-vino" data-accion="ciclo-actual" data-id="${esc(sig.id)}">Ciclo completo: pasar a ${esc(nombreCorto(sig))} →</button></div>` : "")
+      : `<div class="acciones"><button class="boton boton-claro" data-accion="ciclo-actual" data-id="${esc(sel)}">Hacer ${esc(nombreCorto(ci))} mi ciclo actual</button></div>`;
+    cuerpo = panel({ titulo: esc(ci.nombre), sub: que.charAt(0).toUpperCase() + que.slice(1), color: sel === estado.cicloActual ? "rosa" : "claro",
+      chips: `<span class="chip-panel">${cs.length} curso${cs.length === 1 ? "" : "s"} · ${p.total} créditos</span>${p.promedio != null ? `<span class="chip-panel amarillo">Promedio: ${f2(p.promedio)}</span>` : ""}`,
+      cuerpo: tablaCursos(cs, R, { columnaSilabo: true, cicloId: sel }) + LEYENDA + accion });
   }
 
-  const pest = (id, txt, n) => `<a role="tab" href="#cursos/${id}" aria-selected="${activa === id}" class="pestana ${activa === id ? "activa" : ""}">${txt} <span>${n}</span></a>`;
   return `
     <div class="encabezado">
       <div><p class="saludo">Toca un curso para poner sus evaluaciones y notas</p><h1 class="titulo-pagina">Cursos</h1></div>
       ${botonAjustesCelular()}
     </div>
-    <div class="pestanas" role="tablist" aria-label="Filtrar cursos">
-      ${pest("ciclo", "Este ciclo", delCiclo.length)}${pest("proximos", "Próximos", nProximos)}${pest("aprobados", "Aprobados", aprobados.length)}
-    </div>
+    <section class="elegir-ciclos">
+      <p><strong>¿Qué ciclo quieres ver?</strong> <span>Tu ciclo actual es ${esc(nombreCorto(cicloPorId(estado.cicloActual)))}.</span></p>
+      <div class="chips-ciclos">${chips}</div>
+    </section>
     ${cuerpo}
   `;
 }
@@ -662,7 +660,7 @@ function vistaSimular() {
         <input class="entrada ${registrada ? "registrada" : ""}" id="sim-${esc(c.id)}" data-sim="${esc(c.id)}" inputmode="decimal" placeholder="${registrada ? esc(f1(c.notaFinal)) : "Nota"}" value="${esc(valor)}">
       </div>`;
     }).join("");
-    return panel({ titulo: esc(ci.nombre), color: ["rosa", "vino"][k % 2],
+    return panel({ titulo: esc(ci.nombre), color: ["rosa", "claro"][k % 2],
       chips: `<span class="chip-panel amarillo" data-prom-ciclo="${esc(ci.id)}">${p.promedio == null ? "Sin notas" : `Promedio del ciclo: ${f2(p.promedio)}`}</span>`,
       cuerpo: `<div class="sim-grilla">${filas}</div>` });
   }).join("");
@@ -865,7 +863,6 @@ document.addEventListener("click", (ev) => {
       break;
     case "explicar": explicar(); break;
     case "nuevo-examen": abrirNuevoExamen(); break;
-    case "ver-proximos": verTodosProximos = !verTodosProximos; render(); break;
     case "sim-ciclo": {
       ciclosDelSimulador();
       const cid = el.dataset.id;
